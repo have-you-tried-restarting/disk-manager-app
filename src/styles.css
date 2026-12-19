@@ -253,3 +253,10 @@ input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
 .st-hint .tag:first-child { margin-left: 0; }
 .pane-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 34px; }
 .tabs .tag { margin-left: 6px; }
+.ch-group { display: flex; flex-direction: column; gap: 6px; }
+.ch-group + .ch-group { margin-top: 6px; }
+.ch-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.slot-id { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 26px; color: var(--text); }
+.slotbar .s:not(.full) .slot-id { color: var(--faint); }
+.slot-tip { margin: 0 16px 14px; padding: 10px 12px; border-radius: 6px; background: var(--warn-soft); color: var(--text); font-size: 13px; }
+.drive-block + .drive-block { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }

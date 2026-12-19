@@ -429,16 +429,16 @@ let hwInfo = null, sysTab = 'cpu';
 const P = (v) => v && typeof v === 'object' && 'private' in v;
 async function loadHardware() {
   hwInfo = await api.hwStatic();
-  const h = hwInfo, ram = h.memory.modules[0];
+  const h = hwInfo, ram = h.memory.slots.find((x) => x.filled);
   const lines = [
     ['Processor', `${h.cpu.name}`],
     ['Graphics', h.gpus.map((g) => g.model).join(', ') || 'Unknown'],
-    ['Memory', `${fmtBytes(h.memory.total)}${ram ? ` ${ram.type} @ ${ram.mhz} MHz` : ''}`],
+    ['Memory', `${fmtBytes(h.memory.installed)}${ram ? ` ${ram.type || ''} at ${ram.configuredMTs} MT/s` : ''}`],
     ['Motherboard', [h.board.maker, h.board.model].filter(Boolean).join(' ')],
     ['Windows', `${h.os.name} ${h.os.version || ''} (build ${h.os.build})`],
   ];
   $('#ov-pc').innerHTML = kv(lines);
-  $('#sy-sub').textContent = `${h.cpu.name} · ${fmtBytes(h.memory.total)} RAM · ${h.gpus[0] ? h.gpus[0].model : ''}`;
+  $('#sy-sub').textContent = `${h.cpu.name} · ${fmtBytes(h.memory.installed)} RAM · ${h.gpus[0] ? h.gpus[0].model : ''}`;
   if (page === 'system') renderSystem();
 }
 
@@ -463,28 +463,47 @@ const metrics = (rows) => `<div class="metrics">${rows.filter((r) => has(r[1])).
 const graphBox = (id) => `<div class="canvas-wrap"><canvas id="${id}"></canvas></div>`;
 const mhz = (v) => (v ? `${v} MHz` : null);
 
+const onOff = (b) => (b === true ? 'On' : b === false ? 'Off' : null);
+const slotLabel = (s) => (s.name ? `${s.name.channel}${s.name.slot}` : s.locator || 'Slot');
+const rankName = (r) => ({ 1: 'Single rank', 2: 'Dual rank', 4: 'Quad rank' }[r] || null);
+const mts = (v) => (v ? `${v} MT/s` : null);
+const ghzText = (v) => (v ? v.toFixed(2) + ' GHz' : null);
+
 function renderSystem() {
   if (!hwInfo) return;
   const h = hwInfo, l = liveNow || {};
   const tabs = {
     cpu: () => {
       const c = h.cpu, kb = (n) => (n ? fmtBytes(n) : null);
-      return titleRow(c.name, `${c.cores} cores · ${c.threads} threads`) + layout(
-        panel('Processor', kv([['Vendor', c.vendor], ['Socket', c.socket], ['Family / model / stepping', [c.family, c.model, c.stepping].filter(Boolean).join(' / ')], ['Virtualization', yesNo(c.virtualization)]]))
-        + panel('Clocks and cores', kv([['Base speed', c.baseGHz ? c.baseGHz.toFixed(2) + ' GHz' : null], ['Current speed', l.ghz ? l.ghz.toFixed(2) + ' GHz' : null], ['Cores', c.cores], ['Threads', c.threads]]))
+      const coreText = c.pCores ? `${c.cores} (${c.pCores} performance + ${c.eCores} efficient)` : c.cores;
+      return titleRow(c.name, c.pCores ? `${c.pCores}P + ${c.eCores}E cores · ${c.threads} threads` : `${c.cores} cores · ${c.threads} threads`) + layout(
+        panel('Processor', kv([['Vendor', c.vendor], ['Socket', c.socket], ['Family / model / stepping', [c.family, c.model, c.stepping].filter(Boolean).join(' / ')],
+          ['Instruction sets', c.features.join(', ')], ['Virtualization', h.os.hypervisor ? 'On, used by the Windows hypervisor' : yesNo(c.virtualization)], ['Processor ID', c.id]]))
+        + panel('Cores and clocks', kv([['Cores', coreText], ['Threads', c.threads], ['Hyper-Threading', c.threads > c.cores ? (c.pCores ? 'On (performance cores)' : 'On') : 'Off'],
+          ['Base clock', ghzText(c.baseGHz)], ['Clock right now', ghzText(l.ghz)], ['Highest this session', ghzText(l.peakGHz)]]))
         + panel('Cache', kv([['L1 data', kb(c.cache && c.cache.l1d)], ['L1 instruction', kb(c.cache && c.cache.l1i)], ['L2', kb(c.cache && c.cache.l2)], ['L3', kb(c.cache && c.cache.l3)]])),
-        panel('Live load', `<div class="stat-big"><b>${l.cpu != null ? l.cpu.toFixed(0) + '%' : '–'}</b><span class="muted">${l.ghz ? l.ghz.toFixed(2) + ' GHz' : ''}</span></div>${graphBox('sy-cpu')}`, 'Last 2 minutes')
+        panel('Live load', `<div class="stat-big"><b>${l.cpu != null ? l.cpu.toFixed(0) + '%' : '–'}</b><span class="muted">${l.ghz ? 'at ' + l.ghz.toFixed(2) + ' GHz' : ''}</span></div>${graphBox('sy-cpu')}`, 'Last 2 minutes')
         + (l.cores ? panel('Load per thread', `<div class="heat">${l.cores.map((v, i) => `<span style="--v:${Math.round(v)}" title="Thread ${i}: ${v.toFixed(0)}%">${v.toFixed(0)}</span>`).join('')}</div><div class="legend"><span>Idle</span><span>Busy</span></div>`, `${l.cores.length} threads`) : ''),
       );
     },
     memory: () => {
-      const m = h.memory, mod = m.modules[0];
-      const empty = m.slots ? Math.max(0, m.slots - m.modules.length) : 0;
-      return titleRow(`${fmtBytes(m.total)}${mod ? ' ' + mod.type : ''}`, mod ? `${m.modules.length} of ${m.slots || m.modules.length} slots used · ${mod.mhz} MHz` : '') + layout(
-        panel('Memory', kv([['Total', fmtBytes(m.total)], ['Type', mod && mod.type], ['Speed', mod && mhz(mod.mhz)], ['Voltage', mod && mod.voltage ? mod.voltage + ' V' : null], ['Form factor', mod && mod.formFactor], ['Slots used', m.slots ? `${m.modules.length} of ${m.slots}` : null], ['Max supported', m.maxSupported ? fmtBytes(m.maxSupported) : null]]))
-        + panel('Slots', `<div class="slotbar">${m.modules.map((x) => `<div class="s full"><span class="pin"></span><div><div class="t">${fmtBytes(x.size)} ${esc(x.type)} · ${x.mhz} MHz</div><div class="muted">${esc([x.maker, x.part].filter(Boolean).join(' '))} · ${esc(x.bank || '')}${showPrivate() && x.serial.private ? ' · SN ' + esc(x.serial.private) : ''}</div></div></div>`).join('')}
-            ${Array.from({ length: empty }, () => '<div class="s"><span class="pin"></span><div class="muted">Empty slot</div></div>').join('')}</div>`),
-        panel('Usage', l.memUsed ? metrics([
+      const m = h.memory, filled = m.slots.filter((s) => s.filled), first = filled[0] || {};
+      const xmp = first.ratedMTs && first.configuredMTs ? first.configuredMTs > first.ratedMTs : null;
+      const chText = m.channels ? ({ 1: 'Single channel', 2: 'Dual channel', 3: 'Triple channel', 4: 'Quad channel' }[m.channels] || `${m.channels} channels`) : null;
+      const byChannel = {};
+      m.slots.forEach((s) => { const k = s.name ? s.name.channel : '?'; (byChannel[k] = byChannel[k] || []).push(s); });
+      const slotRows = Object.keys(byChannel).sort().map((ch) => `<div class="ch-group"><div class="ch-label">${ch === '?' ? 'Slots' : 'Channel ' + esc(ch)}</div>${byChannel[ch].sort((a, b) => ((a.name || {}).slot || 0) - ((b.name || {}).slot || 0)).map((s) => s.filled
+        ? `<div class="s full"><span class="pin"></span><span class="slot-id">${esc(slotLabel(s))}</span><div><div class="t">${fmtBytes(s.size)} ${esc(s.type || '')} · ${esc(mts(s.configuredMTs) || '')}</div>
+            <div class="muted">${esc([s.maker, s.part, rankName(s.rank)].filter(Boolean).join(' · '))}${showPrivate() && s.serial.private ? ' · SN ' + esc(s.serial.private) : ''}</div><div class="muted small">Firmware name: ${esc(s.locator)}</div></div></div>`
+        : `<div class="s"><span class="pin"></span><span class="slot-id">${esc(slotLabel(s))}</span><div><div class="muted">Empty</div><div class="muted small">Firmware name: ${esc(s.locator)}</div></div></div>`).join('')}</div>`).join('');
+      const tip = filled.length === 1 && m.slots.length > 1 ? '<div class="slot-tip">Only one stick is fitted, so memory runs in single channel. Adding a matching stick in the other channel roughly doubles memory bandwidth.</div>' : '';
+      return titleRow(`${fmtBytes(m.installed)} ${first.type || ''}`, [chText, mts(first.configuredMTs), `${filled.length} of ${m.slots.length} slots used`].filter(Boolean).join(' · ')) + layout(
+        panel('Memory', kv([['Installed', fmtBytes(m.installed)], ['Usable by Windows', fmtBytes(m.usable)], ['Type', first.type], ['Channels', chText],
+          ['Speed', first.configuredMTs ? `${first.configuredMTs} MT/s (${first.configuredMTs / 2} MHz clock)` : null], ['Stock (JEDEC) speed', mts(first.ratedMTs)],
+          ['XMP / EXPO profile', xmp === null ? null : xmp ? 'On' : 'Off, running at stock speed'], ['Configured voltage', first.voltage ? first.voltage + ' V' : null],
+          ['Slots used', `${filled.length} of ${m.slots.length}`], ['Max supported', m.maxSupported ? fmtBytes(m.maxSupported) : null]])),
+        panel('Slots', `<div class="slotbar">${slotRows}</div>${tip}`, 'Where each stick is plugged in')
+        + panel('Usage', l.memUsed ? metrics([
           ['In use', fmtBytes(l.memUsed), (l.memUsed / l.memTotal) * 100, 'mem'],
           ['Available', fmtBytes(l.memTotal - l.memUsed), ((l.memTotal - l.memUsed) / l.memTotal) * 100, 'mem'],
           ['Page file', l.swapTotal ? `${fmtBytes(l.swapUsed)} / ${fmtBytes(l.swapTotal)}` : null, l.swapTotal ? (l.swapUsed / l.swapTotal) * 100 : null, 'mem'],
@@ -494,38 +513,48 @@ function renderSystem() {
     graphics: () => h.gpus.map((g, i) => {
       const lg = (l.gpus || [])[i] || {};
       const vram = g.vramMB ? fmtBytes(g.vramMB * 1048576) : null;
-      return titleRow(g.model, [g.vendor, vram].filter(Boolean).join(' · ')) + layout(
-        panel('Graphics card', kv([['Model', g.model], ['Vendor', g.vendor], ['Video memory', vram], ['Driver', g.driver], ['Bus', g.bus]]))
-        + (i === h.gpus.length - 1 && h.displays.length ? panel('Displays', `<table class="grid"><tr><th>Display</th><th>Resolution</th><th>Refresh</th><th>Connection</th></tr>${h.displays.map((d) => `<tr><td>${esc(d.model || 'Display')}${d.main ? '<span class="tag info">Main</span>' : ''}</td><td>${d.width} × ${d.height}</td><td>${d.hz ? d.hz + ' Hz' : '–'}</td><td>${esc(d.connection || '–')}</td></tr>`).join('')}</table>`) : ''),
+      return titleRow(g.model, [g.vendor, vram, g.pcieMax].filter(Boolean).join(' · ')) + layout(
+        panel('Graphics card', kv([['Model', g.model], ['Vendor', g.vendor], ['Video memory', vram], ['Driver', g.driver], ['vBIOS', g.vbios], ['Slot', g.pcieMax],
+          ['Max core clock', mhz(g.maxCore)], ['Max memory clock', mhz(g.maxMem)], ['Max power limit', g.maxPower ? g.maxPower + ' W' : null]]))
+        + (i === h.gpus.length - 1 && h.displays.length ? panel('Displays', `<table class="grid"><tr><th>Display</th><th>Resolution</th><th>Scaling</th><th>Refresh</th></tr>${h.displays.map((d) =>
+          `<tr><td>${esc(d.name)}${d.main ? '<span class="tag info">Main</span>' : ''}</td><td>${d.width} × ${d.height}</td><td>${d.scale}%</td><td>${d.hz ? d.hz + ' Hz' : '–'}</td></tr>`).join('')}</table>`) : ''),
         panel('Live', l.gpus ? (lg.util != null ? metrics([
           ['Load', lg.util + '%', lg.util, 'gpu'],
+          ['Memory controller', lg.memUtil != null ? lg.memUtil + '%' : null, lg.memUtil, 'gpu'],
           ['Video memory', lg.memUsed != null ? `${fmtBytes(lg.memUsed * 1048576)} / ${fmtBytes(lg.memTotal * 1048576)}` : null, lg.memTotal ? (lg.memUsed / lg.memTotal) * 100 : null, 'gpu'],
           ['Temperature', lg.temp != null ? lg.temp + ' °C' : null, lg.temp, lg.temp > 80 ? 'warm' : 'gpu'],
-          ['Power', lg.power != null ? `${lg.power.toFixed(0)} W` : null, lg.powerLimit ? (lg.power / lg.powerLimit) * 100 : null, 'gpu'],
+          ['Power', lg.power != null ? `${lg.power.toFixed(0)} W of ${lg.powerLimit ? lg.powerLimit.toFixed(0) : '?'} W` : null, lg.powerLimit ? (lg.power / lg.powerLimit) * 100 : null, 'gpu'],
           ['Fan', lg.fan != null ? lg.fan + '%' : null, lg.fan, 'gpu'],
-          ['Core clock', mhz(lg.core)], ['Memory clock', mhz(lg.memClock)],
+          ['Core clock', mhz(lg.core), g.maxCore && lg.core ? (lg.core / g.maxCore) * 100 : null, 'gpu'],
+          ['Memory clock', mhz(lg.memClock)], ['Performance state', lg.pstate ? `${lg.pstate}${lg.pstate === 'P0' ? ' (full speed)' : ''}` : null], ['PCIe link now', lg.pcie],
         ]) : '<div class="empty">This graphics driver does not report live stats.</div>') : '<div class="empty"><span class="spin"></span>Reading live stats…</div>'),
       );
     }).join(''),
     board: () => titleRow([h.board.maker, h.board.model].filter(Boolean).join(' ') || 'Motherboard', h.system.chassis || '') + layout(
-      panel('Motherboard', kv([['Manufacturer', h.board.maker], ['Model', h.board.model], ['Revision', h.board.version], ['Serial number', h.board.serial]]))
-      + panel('BIOS', kv([['Vendor', h.bios.vendor], ['Version', h.bios.version], ['Release date', h.bios.date]])),
+      panel('Motherboard', kv([['Manufacturer', h.board.maker], ['Model', h.board.model], ['Revision', h.board.version], ['Memory slots', h.memory.slots.length || null], ['Max memory', h.memory.maxSupported ? fmtBytes(h.memory.maxSupported) : null], ['Serial number', h.board.serial]]))
+      + panel('BIOS', kv([['Vendor', h.bios.vendor], ['Version', h.bios.version], ['Release date', h.bios.date], ['Boot mode', h.os.uefi ? 'UEFI' : 'Legacy'], ['Secure Boot', onOff(h.os.secureBoot)]])),
       panel('System', kv([['Manufacturer', h.system.maker], ['Model', h.system.model], ['Chassis', h.system.chassis], ['Virtual machine', yesNo(h.system.virtual)], ['UUID', h.system.uuid]])),
     ),
-    drives: () => titleRow(`${h.drives.length} physical drive${h.drives.length === 1 ? '' : 's'}`, fmtBytes(h.drives.reduce((t, d) => t + (d.size || 0), 0)) + ' total') + layout(
-      panel('Drives', `<table class="grid"><tr><th>Drive</th><th>Type</th><th>Interface</th><th class="num">Size</th><th>Health</th><th>Firmware</th>${showPrivate() ? '<th>Serial</th>' : ''}</tr>
-        ${h.drives.map((d) => `<tr><td>${esc(d.name)}</td><td>${esc(d.type === 'Unspecified' ? 'External' : d.type)}</td><td>${esc(d.iface || '–')}</td><td class="num">${fmtBytes(d.size)}</td>
-        <td><span class="tag ${/ok/i.test(d.smart) ? 'ok' : 'warn'}" style="margin:0">${esc(d.smart || 'Unknown')}</span></td><td>${esc(d.firmware || '–')}</td>${showPrivate() ? `<td>${esc(d.serial.private || '–')}</td>` : ''}</tr>`).join('')}</table>`),
-    ),
-    network: () => titleRow(h.network.length ? h.network.find((n) => n.default)?.adapter || h.network[0].adapter : 'No active network', `${h.network.length} active adapter${h.network.length === 1 ? '' : 's'}`) + layout(
+    drives: () => {
+      const vol = (letter) => disks.find((d) => d.mount === letter);
+      return titleRow(`${h.drives.length} physical drive${h.drives.length === 1 ? '' : 's'}`, fmtBytes(h.drives.reduce((t, d) => t + (d.size || 0), 0)) + ' total') + h.drives.map((d) => {
+        const io = (l.disks || []).find((x) => String(x.name).split(' ')[0] === String(d.number));
+        const vols = d.letters.map((L) => { const v = vol(L); return v ? `${L} ${fmtBytes(v.free)} free of ${fmtBytes(v.size)}` : L; }).join(', ');
+        return `<div class="drive-block"><div class="sys-title"><span class="name" style="font-size:15px">${esc(d.name)}</span><span class="tag info">${esc(d.type)}</span><span class="tag ${/healthy/i.test(d.health) ? 'ok' : 'warn'}">${esc(d.health || 'Unknown')}</span>${d.boot ? '<span class="tag">Windows drive</span>' : ''}</div>`
+          + layout(panel('Details', kv([['Capacity', fmtBytes(d.size)], ['Connection', d.bus], ['Drive letters', vols || 'None'], ['Partition table', d.style], ['Firmware', d.firmware], ['Disk number', d.number], ['Serial number', d.serial]])),
+            panel('Activity', io ? metrics([['Busy', io.busy.toFixed(0) + '%', io.busy, 'cpu'], ['Reading', fmtRate(io.read)], ['Writing', fmtRate(io.write)]]) : '<div class="empty">Measuring…</div>', 'Live')) + '</div>';
+      }).join('');
+    },
+    network: () => titleRow(h.network.length ? (h.network.find((n) => n.default) || h.network[0]).adapter : 'No active network', `${h.network.length} active adapter${h.network.length === 1 ? '' : 's'}`) + layout(
       h.network.map((n) => panel(n.name, kv([['Adapter', n.adapter], ['Type', n.type], ['Link speed', n.speedMbps ? (n.speedMbps >= 1000 ? n.speedMbps / 1000 + ' Gbps' : n.speedMbps + ' Mbps') : null],
-        ['DHCP', yesNo(n.dhcp)], ['IPv4 address', n.ip4], ['Gateway', n.gateway], ['MAC address', n.mac]]), n.default ? 'In use' : '')).join('') || '<div class="card empty">No connected adapters</div>',
+        ['DHCP', yesNo(n.dhcp)], ['MTU', n.mtu], ['IPv4 address', n.ip4], ['IPv6 address', n.ip6], ['Gateway', n.gateway], ['MAC address', n.mac]]), n.default ? 'In use' : '')).join('') || '<div class="card empty">No connected adapters</div>',
       panel('Live traffic', `<div class="stat-big"><b>${l.netRx != null ? '↓ ' + fmtRate(l.netRx) : '–'}</b><span class="muted">${l.netTx != null ? '↑ ' + fmtRate(l.netTx) : ''}</span></div>${graphBox('sy-net')}`, 'Last 2 minutes'),
     ),
     windows: () => titleRow(h.os.name || 'Windows', `Version ${h.os.version || ''} · Build ${h.os.build}`) + layout(
       panel('Windows', kv([['Edition', h.os.name], ['Version', h.os.version], ['Build', h.os.build], ['Architecture', h.os.arch], ['Installed', h.os.installed ? new Date(h.os.installed).toLocaleDateString() : null],
-        ['Boot mode', h.os.uefi ? 'UEFI' : 'Legacy BIOS'], ['Hypervisor', yesNo(h.os.hypervisor)], ['Graphics APIs', h.os.gpuApis.join(', ').toUpperCase()], ['Computer name', h.os.hostname]])),
-      panel('Right now', kv([['Up for', l.uptime ? fmtUptime(l.uptime) : null], ['Battery', h.battery ? `${h.battery.percent}%${h.battery.charging ? ', charging' : ''}` : 'No battery'],
+        ['Boot mode', h.os.uefi ? 'UEFI' : 'Legacy BIOS'], ['Secure Boot', onOff(h.os.secureBoot)], ['Hypervisor', yesNo(h.os.hypervisor)], ['Graphics APIs', h.os.gpuApis.join(', ').toUpperCase()], ['Computer name', h.os.hostname]])),
+      panel('Right now', kv([['Up for', l.uptime ? fmtUptime(l.uptime) : null], ['Last restart', h.os.lastBoot ? new Date(h.os.lastBoot).toLocaleString() : null],
+        ['Battery', h.battery ? `${h.battery.percent}%${h.battery.charging ? ', charging' : ''}` : 'No battery'],
         ['Battery health', h.battery && h.battery.health ? h.battery.health + '% of original' : null], ['Battery cycles', h.battery && h.battery.cycles]])),
     ),
   };
@@ -545,11 +574,11 @@ document.querySelectorAll('#sy-tabs button').forEach((b) => (b.onclick = () => {
 $('#sy-private').onchange = renderSystem;
 $('#sy-copy').onclick = async () => {
   if (!hwInfo) return;
-  const h = hwInfo, ram = h.memory.modules[0];
+  const h = hwInfo, sticks = h.memory.slots.filter((x) => x.filled), ram = sticks[0];
   const text = [
-    `CPU: ${h.cpu.name} (${h.cpu.cores} cores / ${h.cpu.threads} threads)`,
+    `CPU: ${h.cpu.name} (${h.cpu.pCores ? `${h.cpu.pCores}P + ${h.cpu.eCores}E` : h.cpu.cores} cores / ${h.cpu.threads} threads)`,
     `GPU: ${h.gpus.map((g) => `${g.model}${g.vramMB ? ` ${Math.round(g.vramMB / 1024)} GB` : ''}`).join(', ')}`,
-    `RAM: ${fmtBytes(h.memory.total)}${ram ? ` ${ram.type} ${ram.mhz} MHz (${h.memory.modules.length}x${fmtBytes(ram.size)})` : ''}`,
+    `RAM: ${fmtBytes(h.memory.installed)}${ram ? ` ${ram.type || ''} ${ram.configuredMTs} MT/s (${sticks.length}x${fmtBytes(ram.size)}${h.memory.channels === 2 ? ', dual channel' : ''})` : ''}`,
     `Motherboard: ${[h.board.maker, h.board.model].filter(Boolean).join(' ')}`,
     `Storage: ${h.drives.map((d) => `${d.name} ${fmtBytes(d.size)}`).join(', ')}`,
     `OS: ${h.os.name} ${h.os.version || ''} build ${h.os.build}`,

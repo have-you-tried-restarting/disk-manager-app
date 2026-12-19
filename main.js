@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, screen } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs/promises');
@@ -27,6 +27,7 @@ function createWindow() {
 app.setAppUserModelId('com.diskmanager.app');
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => hw.stopCounters());
 
 const handle = (name, fn) => ipcMain.handle(name, (_e, ...args) => fn(...args));
 
@@ -38,7 +39,14 @@ handle('sys:disks', async () => {
     return { mount: d.mount, label: (b && b.label) || '', type: d.type, size: d.size, used: d.used, free: d.available, removable: !!(b && b.removable) };
   });
 });
-handle('hw:static', hw.hardware);
+handle('hw:static', () => {
+  const primary = screen.getPrimaryDisplay().id;
+  // Electron knows the real (unscaled) resolution, scaling and refresh rate of each screen.
+  return hw.hardware(screen.getAllDisplays().map((d) => ({
+    name: d.label || 'Display', width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor),
+    scale: Math.round(d.scaleFactor * 100), hz: Math.round(d.displayFrequency) || null, depth: d.colorDepth, main: d.id === primary, internal: d.internal,
+  })));
+});
 handle('hw:live', (opts) => hw.live(opts));
 handle('clip:write', (text) => clipboard.writeText(String(text)));
 handle('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron }));
