@@ -135,26 +135,33 @@ async function loadCleanup() {
 let scanRoot = null, scanDisk = null, current = null;
 const removed = new Set();
 function initStorage() {
-  $('#st-drives').innerHTML = disks.map((d) => `<button class="chip" data-mount="${esc(d.mount)}">${esc(d.mount)} ${esc(d.label)}</button>`).join('');
-  document.querySelectorAll('.chip').forEach((c) => (c.onclick = () => startScan(c.dataset.mount)));
+  $('#st-drives').innerHTML = disks.map((d) => {
+    const pct = Math.round((d.used / d.size) * 100);
+    return `<button class="card drive-pick" data-mount="${esc(d.mount)}"><div class="top"><b>${esc(d.mount)}</b><span class="muted">${esc(d.label || 'Local disk')}</span><span class="spacer"></span><span class="muted">${pct}%</span></div>
+      <div class="meter lvl-${level(pct)}"><i style="width:${pct}%"></i></div><div class="muted small">${fmtBytes(d.free)} free of ${fmtBytes(d.size)}</div></button>`;
+  }).join('');
+  document.querySelectorAll('.drive-pick').forEach((c) => (c.onclick = () => startScan(c.dataset.mount)));
 }
-api.onScanProgress((p) => { $('#st-progress').textContent = `${p.dirs.toLocaleString()} folders · ${fmtBytes(p.bytes)} · ${p.current}`; });
+api.onScanProgress((p) => { $('#st-progress').textContent = `Scanned ${p.dirs.toLocaleString()} folders, ${fmtBytes(p.bytes)} so far · ${p.current}`; });
 $('#st-cancel').onclick = () => api.scanCancel();
 
 async function startScan(mount) {
   if (!loaded.has('storage')) { loaded.add('storage'); initStorage(); }
-  document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.mount === mount));
+  document.querySelectorAll('.drive-pick').forEach((c) => c.classList.toggle('active', c.dataset.mount === mount));
   if (scanDisk && scanDisk.mount === mount) return; // already scanned, keep the results
   scanDisk = disks.find((d) => d.mount === mount);
   scanRoot = mount + '\\';
   removed.clear();
+  $('#st-results').classList.remove('hidden');
+  $('#st-hint').classList.add('hidden');
+  $('#st-bar').classList.remove('hidden');
+  $('#st-progress').textContent = 'Starting scan…';
   $('#st-list').innerHTML = '<div class="empty"><span class="spin"></span>Scanning ' + esc(mount) + '. This can take a minute or two.</div>';
   $('#st-crumbs').innerHTML = '';
   $('#st-files').innerHTML = '<div class="empty">Shows up after a scan</div>';
-  $('#st-cancel').classList.remove('hidden');
   const r = await api.scanStart(scanRoot);
-  $('#st-cancel').classList.add('hidden');
-  $('#st-progress').textContent = r.cancelled ? 'Scan cancelled. Showing partial results' : '';
+  $('#st-bar').classList.add('hidden');
+  if (r.cancelled) toast('Scan cancelled. Showing partial results');
   if (r.busy) return toast('A scan is already running');
   $('#st-sub').textContent = `${mount} scanned: ${fmtBytes(r.size)} in ${r.files.toLocaleString()} files`;
   showDir(scanRoot);
@@ -271,7 +278,12 @@ document.querySelectorAll('#pr-head [data-sort]').forEach((s) => (s.onclick = ()
 }));
 
 /* ---------- Security ---------- */
-function initSecurity() { loadDefender(); loadPrograms(); loadStartup(); }
+function initSecurity() { loadDefender(); loadPrograms(); loadStartup(); $('#sec-check').click(); }
+document.querySelectorAll('#sec-tabs button').forEach((b) => (b.onclick = () => {
+  document.querySelectorAll('#sec-tabs button').forEach((x) => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.sec-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== b.dataset.pane));
+}));
+const setCount = (id, n, cls = '') => { const t = $(id); t.textContent = n; t.className = 'tag ' + cls; };
 
 async function loadDefender() {
   const d = await api.secDefender();
@@ -300,10 +312,12 @@ async function loadDefender() {
 $('#sec-check').onclick = async (e) => {
   const b = e.currentTarget;
   b.disabled = true; b.innerHTML = '<span class="spin"></span>Checking';
+  $('#sec-procs').innerHTML = '<div class="empty"><span class="spin"></span>Checking running programs. This takes about 10 seconds.</div>';
   if (!procs.length) procs = await api.procList();
   const list = await api.secSuspicious();
   b.disabled = false; b.textContent = 'Check again';
   const el = $('#sec-procs');
+  setCount('#sec-n-procs', list.length, list.length ? 'warn' : 'ok');
   if (!list.length) { el.innerHTML = `<div class="empty">Nothing unusual. Every running program is signed or installed in a normal place.</div>`; return; }
   el.innerHTML = list.map((s) => `<div class="row-item"><div><div class="title">${esc(s.name)}<span class="tag warn">${esc(s.status)}</span></div>
       <div class="sub">${esc(s.reason)} · ${esc(s.path)}</div></div>
@@ -329,6 +343,7 @@ async function loadPrograms() { programs = await api.secPrograms(); renderProgra
 function renderPrograms() {
   const all = $('#sec-all').checked;
   const flagged = programs.filter((p) => p.flag);
+  setCount('#sec-n-programs', flagged.length ? `${flagged.length} flagged` : programs.length, flagged.length ? 'warn' : '');
   const shown = all ? programs : flagged;
   const el = $('#sec-programs');
   const head = all ? '' : `<div class="summary">${flagged.length ? `${flagged.length} of ${programs.length} programs may be unwanted.` : `No known unwanted programs among your ${programs.length} installed programs.`}</div>`;
@@ -345,6 +360,7 @@ $('#sec-all').onchange = renderPrograms;
 
 async function loadStartup() {
   const items = await api.secStartup();
+  setCount('#sec-n-startup', items.length);
   $('#sec-startup').innerHTML = items.length ? items.map((s) => `<div class="row-item"><div><div class="title">${esc(s.name)}</div><div class="sub" title="${esc(s.command)}">${esc(s.command)}</div></div>
     <span class="tag">${/^HKLM|^HKU\\S-1-5-18|common/i.test(s.location) ? 'All users' : 'You'}</span></div>`).join('')
     : '<div class="empty">Nothing starts with Windows</div>';
@@ -396,6 +412,8 @@ async function liveTick() {
     $('#g-net-sub').textContent = '↑ ' + fmtRate(l.netTx);
     $('#foot-cpu').style.width = l.cpu + '%';
     $('#foot-mem').style.width = (l.memUsed / l.memTotal) * 100 + '%';
+    $('#foot-cpu-v').textContent = l.cpu.toFixed(0) + '%';
+    $('#foot-mem-v').textContent = ((l.memUsed / l.memTotal) * 100).toFixed(0) + '%';
     if (page === 'overview') {
       const b = document.body;
       drawGraph($('#c-cpu'), [{ data: hist.cpu, color: cssVar(b, '--c-cpu') }], 100);
@@ -419,91 +437,104 @@ async function loadHardware() {
     ['Motherboard', [h.board.maker, h.board.model].filter(Boolean).join(' ')],
     ['Windows', `${h.os.name} ${h.os.version || ''} (build ${h.os.build})`],
   ];
-  $('#ov-pc').innerHTML = lines.map(([k, v]) => `<div class="line"><span>${k}</span><span>${esc(v)}</span></div>`).join('');
+  $('#ov-pc').innerHTML = kv(lines);
   $('#sy-sub').textContent = `${h.cpu.name} · ${fmtBytes(h.memory.total)} RAM · ${h.gpus[0] ? h.gpus[0].model : ''}`;
   if (page === 'system') renderSystem();
 }
 
-const CHIP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>';
-const TAB_ICON = {
-  memory: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M6 7v10M10 7v10M14 7v10M18 7v10M5 17v3M19 17v3"/></svg>',
-  graphics: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 10h3M15 14h3"/></svg>',
-  board: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="5" height="5"/><path d="M15 7h2M15 10h2M7 16h10"/></svg>',
-  drives: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h.01M11 15h6"/></svg>',
-  network: '<svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg>',
-  windows: '<svg viewBox="0 0 24 24"><path d="M3 5l8-1v8H3zM13 3.8 21 3v9h-8zM3 13h8v7l-8-1zM13 13h8v8l-8-1z"/></svg>',
-};
 const showPrivate = () => $('#sy-private').checked;
-function spec(k, v, live) {
-  if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '';
-  if (P(v)) {
-    if (!v.private) return '';
-    return `<div class="card spec"><div class="k">${esc(k)}</div><div class="v ${showPrivate() ? '' : 'secret'}">${showPrivate() ? esc(v.private) : '••••••••'}</div></div>`;
-  }
-  return `<div class="card spec"><div class="k">${esc(k)}</div><div class="v">${esc(v)}${live || ''}</div></div>`;
-}
-const specs = (...items) => `<div class="specs">${items.join('')}</div>`;
-const hero = (icon, name, sub) => `<div class="card hero"><div class="chip-ic">${icon}</div><div><div class="name">${esc(name)}</div><div class="muted">${esc(sub)}</div></div></div>`;
 const yesNo = (b) => (b === true ? 'Yes' : b === false ? 'No' : null);
-const meter = (pct, cls) => `<div class="meter"><i class="${cls}" style="width:${Math.min(100, pct || 0)}%"></i></div>`;
+const meter = (pct, cls) => `<div class="meter"><i class="${cls}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></div>`;
+const has = (v) => !(v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length));
+
+// Spec sheet: rows of [label, value]. Empty values are dropped; private values are masked unless the toggle is on.
+function kv(rows) {
+  const html = rows.filter(([, v]) => (P(v) ? has(v.private) : has(v))).map(([k, v]) => {
+    const masked = P(v) && !showPrivate();
+    return `<div class="k">${esc(k)}</div><div class="v${masked ? ' secret' : ''}">${masked ? '••••••••' : esc(P(v) ? v.private : v)}</div>`;
+  }).join('');
+  return html ? `<div class="kv">${html}</div>` : '';
+}
+const panel = (title, inner, note = '') => (inner ? `<div class="card panel"><div class="panel-h">${esc(title)}${note ? `<span class="muted">${esc(note)}</span>` : ''}</div>${inner}</div>` : '');
+const titleRow = (name, sub) => `<div class="sys-title"><span class="name">${esc(name)}</span><span class="muted">${esc(sub)}</span></div>`;
+const layout = (left, right) => `<div class="sys-grid${right ? '' : ' single'}"><div class="sys-col">${left}</div>${right ? `<div class="sys-col">${right}</div>` : ''}</div>`;
+const metrics = (rows) => `<div class="metrics">${rows.filter((r) => has(r[1])).map(([k, v, pct, cls]) =>
+  `<div class="metric"><span class="k">${esc(k)}</span>${pct != null ? meter(pct, cls) : '<span></span>'}<span class="v">${esc(v)}</span></div>`).join('')}</div>`;
+const graphBox = (id) => `<div class="canvas-wrap"><canvas id="${id}"></canvas></div>`;
+const mhz = (v) => (v ? `${v} MHz` : null);
 
 function renderSystem() {
   if (!hwInfo) return;
   const h = hwInfo, l = liveNow || {};
-  const body = {
+  const tabs = {
     cpu: () => {
       const c = h.cpu, kb = (n) => (n ? fmtBytes(n) : null);
-      return hero(CHIP, c.name, `${c.cores} cores · ${c.threads} threads${c.socket ? ' · ' + c.socket : ''}`)
-        + specs(spec('Load', l.cpu != null ? l.cpu.toFixed(0) + '%' : null, meter(l.cpu, 'cpu')), spec('Current speed', l.ghz ? l.ghz.toFixed(2) + ' GHz' : null),
-          spec('Base speed', c.baseGHz ? c.baseGHz.toFixed(2) + ' GHz' : null), spec('Cores / threads', `${c.cores} / ${c.threads}`),
-          spec('L1 cache', c.cache && c.cache.l1d ? `${kb(c.cache.l1d)} data + ${kb(c.cache.l1i)} instr.` : null), spec('L2 cache', kb(c.cache && c.cache.l2)),
-          spec('L3 cache', kb(c.cache && c.cache.l3)), spec('Socket', c.socket), spec('Vendor', c.vendor),
-          spec('Family / model / stepping', [c.family, c.model, c.stepping].filter(Boolean).join(' / ')), spec('Virtualization', yesNo(c.virtualization)))
-        + (l.cores ? `<div class="section-title">Load per thread</div><div class="card cores">${l.cores.map((v, i) => `<div class="core"><div class="n">#${i}<b>${v.toFixed(0)}%</b></div>${meter(v, v > 85 ? 'warm' : 'cpu')}</div>`).join('')}</div>` : '');
+      return titleRow(c.name, `${c.cores} cores · ${c.threads} threads`) + layout(
+        panel('Processor', kv([['Vendor', c.vendor], ['Socket', c.socket], ['Family / model / stepping', [c.family, c.model, c.stepping].filter(Boolean).join(' / ')], ['Virtualization', yesNo(c.virtualization)]]))
+        + panel('Clocks and cores', kv([['Base speed', c.baseGHz ? c.baseGHz.toFixed(2) + ' GHz' : null], ['Current speed', l.ghz ? l.ghz.toFixed(2) + ' GHz' : null], ['Cores', c.cores], ['Threads', c.threads]]))
+        + panel('Cache', kv([['L1 data', kb(c.cache && c.cache.l1d)], ['L1 instruction', kb(c.cache && c.cache.l1i)], ['L2', kb(c.cache && c.cache.l2)], ['L3', kb(c.cache && c.cache.l3)]])),
+        panel('Live load', `<div class="stat-big"><b>${l.cpu != null ? l.cpu.toFixed(0) + '%' : '–'}</b><span class="muted">${l.ghz ? l.ghz.toFixed(2) + ' GHz' : ''}</span></div>${graphBox('sy-cpu')}`, 'Last 2 minutes')
+        + (l.cores ? panel('Load per thread', `<div class="heat">${l.cores.map((v, i) => `<span style="--v:${Math.round(v)}" title="Thread ${i}: ${v.toFixed(0)}%">${v.toFixed(0)}</span>`).join('')}</div><div class="legend"><span>Idle</span><span>Busy</span></div>`, `${l.cores.length} threads`) : ''),
+      );
     },
     memory: () => {
       const m = h.memory, mod = m.modules[0];
       const empty = m.slots ? Math.max(0, m.slots - m.modules.length) : 0;
-      return hero(TAB_ICON.memory, `${fmtBytes(m.total)}${mod ? ` ${mod.type}` : ''}`, mod ? `${m.modules.length} stick${m.modules.length > 1 ? 's' : ''} running at ${mod.mhz} MHz` : 'Memory details not reported')
-        + specs(spec('In use', l.memUsed ? fmtBytes(l.memUsed) : null, meter((l.memUsed / l.memTotal) * 100, 'mem')), spec('Available', l.memUsed ? fmtBytes(l.memTotal - l.memUsed) : null),
-          spec('Page file in use', l.swapTotal ? `${fmtBytes(l.swapUsed)} of ${fmtBytes(l.swapTotal)}` : null), spec('Slots used', m.slots ? `${m.modules.length} of ${m.slots}` : null),
-          spec('Max supported', m.maxSupported ? fmtBytes(m.maxSupported) : null), spec('Speed', mod ? `${mod.mhz} MHz` : null), spec('Voltage', mod && mod.voltage ? `${mod.voltage} V` : null))
-        + `<div class="section-title">Slots</div><div class="slots">${m.modules.map((x) => `<div class="card slot"><div class="t">${fmtBytes(x.size)} ${esc(x.type)} · ${x.mhz} MHz</div>
-            <div class="muted">${esc([x.maker, x.part].filter(Boolean).join(' '))}</div><div class="muted">${esc(x.bank || '')} · ${esc(x.formFactor || '')}${showPrivate() && x.serial.private ? ' · SN ' + esc(x.serial.private) : ''}</div></div>`).join('')}
-          ${Array.from({ length: empty }, () => '<div class="card slot emptyslot"><div class="t">Empty slot</div><div class="muted">Room to add more memory</div></div>').join('')}</div>`;
+      return titleRow(`${fmtBytes(m.total)}${mod ? ' ' + mod.type : ''}`, mod ? `${m.modules.length} of ${m.slots || m.modules.length} slots used · ${mod.mhz} MHz` : '') + layout(
+        panel('Memory', kv([['Total', fmtBytes(m.total)], ['Type', mod && mod.type], ['Speed', mod && mhz(mod.mhz)], ['Voltage', mod && mod.voltage ? mod.voltage + ' V' : null], ['Form factor', mod && mod.formFactor], ['Slots used', m.slots ? `${m.modules.length} of ${m.slots}` : null], ['Max supported', m.maxSupported ? fmtBytes(m.maxSupported) : null]]))
+        + panel('Slots', `<div class="slotbar">${m.modules.map((x) => `<div class="s full"><span class="pin"></span><div><div class="t">${fmtBytes(x.size)} ${esc(x.type)} · ${x.mhz} MHz</div><div class="muted">${esc([x.maker, x.part].filter(Boolean).join(' '))} · ${esc(x.bank || '')}${showPrivate() && x.serial.private ? ' · SN ' + esc(x.serial.private) : ''}</div></div></div>`).join('')}
+            ${Array.from({ length: empty }, () => '<div class="s"><span class="pin"></span><div class="muted">Empty slot</div></div>').join('')}</div>`),
+        panel('Usage', l.memUsed ? metrics([
+          ['In use', fmtBytes(l.memUsed), (l.memUsed / l.memTotal) * 100, 'mem'],
+          ['Available', fmtBytes(l.memTotal - l.memUsed), ((l.memTotal - l.memUsed) / l.memTotal) * 100, 'mem'],
+          ['Page file', l.swapTotal ? `${fmtBytes(l.swapUsed)} / ${fmtBytes(l.swapTotal)}` : null, l.swapTotal ? (l.swapUsed / l.swapTotal) * 100 : null, 'mem'],
+        ]) : '<div class="empty">Reading…</div>'),
+      );
     },
     graphics: () => h.gpus.map((g, i) => {
       const lg = (l.gpus || [])[i] || {};
-      const vram = g.vramMB ? fmtBytes(g.vramMB * 1024 * 1024) : null;
-      return hero(TAB_ICON.graphics, g.model, [g.vendor, vram && vram + ' video memory'].filter(Boolean).join(' · '))
-        + specs(spec('Load', lg.util != null ? lg.util + '%' : null, lg.util != null ? meter(lg.util, 'gpu') : ''),
-          spec('Video memory used', lg.memUsed != null ? `${fmtBytes(lg.memUsed * 1048576)} of ${fmtBytes(lg.memTotal * 1048576)}` : null, lg.memUsed != null ? meter((lg.memUsed / lg.memTotal) * 100, 'gpu') : ''),
-          spec('Temperature', lg.temp != null ? lg.temp + ' °C' : null), spec('Power draw', lg.power != null ? `${lg.power.toFixed(0)} W${lg.powerLimit ? ' of ' + lg.powerLimit.toFixed(0) + ' W' : ''}` : null),
-          spec('Core clock', lg.core ? lg.core + ' MHz' : null), spec('Memory clock', lg.memClock ? lg.memClock + ' MHz' : null), spec('Fan', lg.fan != null ? lg.fan + '%' : null),
-          spec('Driver', g.driver), spec('Video memory', vram), spec('Bus', g.bus));
-    }).join('') + (l.gpus ? '' : '<div class="muted" style="margin:-6px 0 12px"><span class="spin"></span>Reading live GPU stats…</div>')
-      + `<div class="section-title">Displays</div><div class="slots">${h.displays.map((d) => `<div class="card slot" style="border-left-color:var(--c-gpu)"><div class="t">${esc(d.model || 'Display')}${d.main ? '<span class="tag info">Main</span>' : ''}</div>
-          <div class="muted">${d.width}×${d.height}${d.hz ? ` · ${d.hz} Hz` : ''}${d.connection ? ' · ' + esc(d.connection) : ''}</div></div>`).join('')}</div>`,
-    board: () => hero(TAB_ICON.board, [h.board.maker, h.board.model].filter(Boolean).join(' ') || 'Motherboard', [h.system.chassis, h.system.virtual ? 'Virtual machine' : null].filter(Boolean).join(' · '))
-      + specs(spec('Manufacturer', h.board.maker), spec('Model', h.board.model), spec('Revision', h.board.version), spec('BIOS', [h.bios.vendor, h.bios.version].filter(Boolean).join(' ')),
-        spec('BIOS date', h.bios.date), spec('System', [h.system.maker, h.system.model].filter(Boolean).join(' ')), spec('Chassis', h.system.chassis),
-        spec('Board serial', h.board.serial), spec('System UUID', h.system.uuid)),
-    drives: () => h.drives.map((d) => `<div class="card hero" style="padding:16px 20px"><div class="chip-ic" style="width:44px;height:44px">${TAB_ICON.drives}</div>
-        <div style="flex:1"><div class="name" style="font-size:16px">${esc(d.name)}<span class="tag info">${esc(d.type === 'Unspecified' ? 'External' : d.type)}</span><span class="tag ${/ok/i.test(d.smart) ? 'ok' : 'warn'}">Health: ${esc(d.smart || 'Unknown')}</span></div>
-        <div class="muted">${fmtBytes(d.size)} · ${esc(d.iface || '')}${d.firmware ? ' · Firmware ' + esc(d.firmware) : ''}${d.temp ? ` · ${d.temp} °C` : ''}${showPrivate() && d.serial.private ? ' · SN ' + esc(d.serial.private) : ''}</div></div></div>`).join(''),
-    network: () => specs(spec('Download now', l.netRx != null ? fmtRate(l.netRx) : null), spec('Upload now', l.netTx != null ? fmtRate(l.netTx) : null))
-      + h.network.map((n) => `<div class="section-title">${esc(n.name)}${n.default ? ' <span class="tag info">In use</span>' : ''}</div>`
-        + specs(spec('Adapter', n.adapter), spec('Type', n.type), spec('Link speed', n.speedMbps ? (n.speedMbps >= 1000 ? n.speedMbps / 1000 + ' Gbps' : n.speedMbps + ' Mbps') : null),
-          spec('DHCP', yesNo(n.dhcp)), spec('IPv4 address', n.ip4), spec('Gateway', n.gateway), spec('MAC address', n.mac))).join(''),
-    windows: () => hero(TAB_ICON.windows, h.os.name || 'Windows', `Version ${h.os.version || ''} · Build ${h.os.build}`)
-      + specs(spec('Up for', l.uptime ? fmtUptime(l.uptime) : null), spec('Installed', h.os.installed ? new Date(h.os.installed).toLocaleDateString() : null), spec('Architecture', h.os.arch),
-        spec('Boot mode', h.os.uefi ? 'UEFI' : 'Legacy BIOS'), spec('Hypervisor', yesNo(h.os.hypervisor)), spec('Graphics APIs', h.os.gpuApis.join(', ').toUpperCase()),
-        spec('Computer name', h.os.hostname), h.battery ? spec('Battery', `${h.battery.percent}%${h.battery.charging ? ' charging' : ''}`) : '',
-        h.battery && h.battery.health ? spec('Battery health', h.battery.health + '% of original') : ''),
-  }[sysTab];
+      const vram = g.vramMB ? fmtBytes(g.vramMB * 1048576) : null;
+      return titleRow(g.model, [g.vendor, vram].filter(Boolean).join(' · ')) + layout(
+        panel('Graphics card', kv([['Model', g.model], ['Vendor', g.vendor], ['Video memory', vram], ['Driver', g.driver], ['Bus', g.bus]]))
+        + (i === h.gpus.length - 1 && h.displays.length ? panel('Displays', `<table class="grid"><tr><th>Display</th><th>Resolution</th><th>Refresh</th><th>Connection</th></tr>${h.displays.map((d) => `<tr><td>${esc(d.model || 'Display')}${d.main ? '<span class="tag info">Main</span>' : ''}</td><td>${d.width} × ${d.height}</td><td>${d.hz ? d.hz + ' Hz' : '–'}</td><td>${esc(d.connection || '–')}</td></tr>`).join('')}</table>`) : ''),
+        panel('Live', l.gpus ? (lg.util != null ? metrics([
+          ['Load', lg.util + '%', lg.util, 'gpu'],
+          ['Video memory', lg.memUsed != null ? `${fmtBytes(lg.memUsed * 1048576)} / ${fmtBytes(lg.memTotal * 1048576)}` : null, lg.memTotal ? (lg.memUsed / lg.memTotal) * 100 : null, 'gpu'],
+          ['Temperature', lg.temp != null ? lg.temp + ' °C' : null, lg.temp, lg.temp > 80 ? 'warm' : 'gpu'],
+          ['Power', lg.power != null ? `${lg.power.toFixed(0)} W` : null, lg.powerLimit ? (lg.power / lg.powerLimit) * 100 : null, 'gpu'],
+          ['Fan', lg.fan != null ? lg.fan + '%' : null, lg.fan, 'gpu'],
+          ['Core clock', mhz(lg.core)], ['Memory clock', mhz(lg.memClock)],
+        ]) : '<div class="empty">This graphics driver does not report live stats.</div>') : '<div class="empty"><span class="spin"></span>Reading live stats…</div>'),
+      );
+    }).join(''),
+    board: () => titleRow([h.board.maker, h.board.model].filter(Boolean).join(' ') || 'Motherboard', h.system.chassis || '') + layout(
+      panel('Motherboard', kv([['Manufacturer', h.board.maker], ['Model', h.board.model], ['Revision', h.board.version], ['Serial number', h.board.serial]]))
+      + panel('BIOS', kv([['Vendor', h.bios.vendor], ['Version', h.bios.version], ['Release date', h.bios.date]])),
+      panel('System', kv([['Manufacturer', h.system.maker], ['Model', h.system.model], ['Chassis', h.system.chassis], ['Virtual machine', yesNo(h.system.virtual)], ['UUID', h.system.uuid]])),
+    ),
+    drives: () => titleRow(`${h.drives.length} physical drive${h.drives.length === 1 ? '' : 's'}`, fmtBytes(h.drives.reduce((t, d) => t + (d.size || 0), 0)) + ' total') + layout(
+      panel('Drives', `<table class="grid"><tr><th>Drive</th><th>Type</th><th>Interface</th><th class="num">Size</th><th>Health</th><th>Firmware</th>${showPrivate() ? '<th>Serial</th>' : ''}</tr>
+        ${h.drives.map((d) => `<tr><td>${esc(d.name)}</td><td>${esc(d.type === 'Unspecified' ? 'External' : d.type)}</td><td>${esc(d.iface || '–')}</td><td class="num">${fmtBytes(d.size)}</td>
+        <td><span class="tag ${/ok/i.test(d.smart) ? 'ok' : 'warn'}" style="margin:0">${esc(d.smart || 'Unknown')}</span></td><td>${esc(d.firmware || '–')}</td>${showPrivate() ? `<td>${esc(d.serial.private || '–')}</td>` : ''}</tr>`).join('')}</table>`),
+    ),
+    network: () => titleRow(h.network.length ? h.network.find((n) => n.default)?.adapter || h.network[0].adapter : 'No active network', `${h.network.length} active adapter${h.network.length === 1 ? '' : 's'}`) + layout(
+      h.network.map((n) => panel(n.name, kv([['Adapter', n.adapter], ['Type', n.type], ['Link speed', n.speedMbps ? (n.speedMbps >= 1000 ? n.speedMbps / 1000 + ' Gbps' : n.speedMbps + ' Mbps') : null],
+        ['DHCP', yesNo(n.dhcp)], ['IPv4 address', n.ip4], ['Gateway', n.gateway], ['MAC address', n.mac]]), n.default ? 'In use' : '')).join('') || '<div class="card empty">No connected adapters</div>',
+      panel('Live traffic', `<div class="stat-big"><b>${l.netRx != null ? '↓ ' + fmtRate(l.netRx) : '–'}</b><span class="muted">${l.netTx != null ? '↑ ' + fmtRate(l.netTx) : ''}</span></div>${graphBox('sy-net')}`, 'Last 2 minutes'),
+    ),
+    windows: () => titleRow(h.os.name || 'Windows', `Version ${h.os.version || ''} · Build ${h.os.build}`) + layout(
+      panel('Windows', kv([['Edition', h.os.name], ['Version', h.os.version], ['Build', h.os.build], ['Architecture', h.os.arch], ['Installed', h.os.installed ? new Date(h.os.installed).toLocaleDateString() : null],
+        ['Boot mode', h.os.uefi ? 'UEFI' : 'Legacy BIOS'], ['Hypervisor', yesNo(h.os.hypervisor)], ['Graphics APIs', h.os.gpuApis.join(', ').toUpperCase()], ['Computer name', h.os.hostname]])),
+      panel('Right now', kv([['Up for', l.uptime ? fmtUptime(l.uptime) : null], ['Battery', h.battery ? `${h.battery.percent}%${h.battery.charging ? ', charging' : ''}` : 'No battery'],
+        ['Battery health', h.battery && h.battery.health ? h.battery.health + '% of original' : null], ['Battery cycles', h.battery && h.battery.cycles]])),
+    ),
+  };
   const y = $('main').scrollTop;
-  $('#sy-body').innerHTML = body();
+  $('#sy-body').innerHTML = tabs[sysTab]();
   $('main').scrollTop = y;
+  const b = document.body;
+  if ($('#sy-cpu')) drawGraph($('#sy-cpu'), [{ data: hist.cpu, color: cssVar(b, '--c-cpu') }], 100);
+  if ($('#sy-net')) drawGraph($('#sy-net'), [{ data: hist.rx, color: cssVar(b, '--c-rx') }, { data: hist.tx, color: cssVar(b, '--c-tx') }], Math.max(64 * 1024, ...hist.rx, ...hist.tx) * 1.15);
 }
 document.querySelectorAll('#sy-tabs button').forEach((b) => (b.onclick = () => {
   sysTab = b.dataset.tab;
