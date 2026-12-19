@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Disk Manager</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand"><span class="logo"></span>Disk Manager</div>
+    <button class="nav active" data-page="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
+    <button class="nav" data-page="storage"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Storage</button>
+    <button class="nav" data-page="processes"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Processes</button>
+    <button class="nav" data-page="security"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security</button>
+    <div class="sidebar-foot" id="foot"></div>
+  </nav>
+
+  <main>
+    <section class="page active" id="overview">
+      <header><h1>Overview</h1><p id="ov-sub">Your drives and system at a glance</p></header>
+      <div class="disk-grid" id="ov-disks"></div>
+      <div class="row">
+        <div class="card tile"><span class="label">CPU</span><span class="big" id="ov-cpu">–</span><div class="meter"><i id="ov-cpu-bar"></i></div></div>
+        <div class="card tile"><span class="label">Memory</span><span class="big" id="ov-mem">–</span><div class="meter"><i id="ov-mem-bar"></i></div></div>
+        <div class="card tile"><span class="label">Up for</span><span class="big" id="ov-up">–</span><span class="muted" id="ov-host"></span></div>
+      </div>
+      <h2>Quick cleanup</h2>
+      <div class="card list" id="ov-clean"><div class="empty">Measuring…</div></div>
+    </section>
+
+    <section class="page" id="storage">
+      <header><h1>Storage</h1><p id="st-sub">Pick a drive to see what is using its space</p></header>
+      <div class="toolbar"><div class="chips" id="st-drives"></div><span class="spacer"></span><span class="muted" id="st-progress"></span><button class="btn ghost hidden" id="st-cancel">Cancel</button></div>
+      <div class="split">
+        <div class="card">
+          <div class="crumbs" id="st-crumbs"></div>
+          <div class="list" id="st-list"><div class="empty">Choose a drive above to start a scan. A full drive takes a minute or two.</div></div>
+        </div>
+        <div class="card side">
+          <h3>Largest files</h3>
+          <div class="list compact" id="st-files"><div class="empty">Shows up after a scan</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="processes">
+      <header><h1>Processes</h1><p id="pr-sub">What is running right now</p></header>
+      <div class="toolbar"><input type="search" id="pr-search" placeholder="Search processes"><span class="spacer"></span><span class="muted" id="pr-totals"></span></div>
+      <div class="card">
+        <div class="thead" id="pr-head"><span data-sort="name">Name</span><span data-sort="count">Count</span><span data-sort="cpu" class="num">CPU</span><span data-sort="mem" class="num">Memory</span><span></span></div>
+        <div class="list" id="pr-list"><div class="empty">Loading…</div></div>
+      </div>
+    </section>
+
+    <section class="page" id="security">
+      <header><h1>Security</h1><p>Antivirus status, programs worth a second look, and what starts with Windows</p></header>
+      <div class="card status" id="sec-defender"><div class="empty">Checking Windows Security…</div></div>
+      <h2>Running programs <button class="btn small" id="sec-check">Check now</button></h2>
+      <div class="card list" id="sec-procs"><div class="empty">Checks the signature and location of every running program outside Windows and Program Files.</div></div>
+      <h2>Installed programs <label class="toggle"><input type="checkbox" id="sec-all"> Show all</label></h2>
+      <div class="card list" id="sec-programs"><div class="empty">Loading…</div></div>
+      <h2>Starts with Windows <button class="btn small ghost" data-settings="startup">Manage in Settings</button></h2>
+      <div class="card list" id="sec-startup"><div class="empty">Loading…</div></div>
+    </section>
+  </main>
+
+  <div class="modal hidden" id="modal"><div class="dialog"><h3 id="m-title"></h3><p id="m-body"></p><div class="actions"><button class="btn ghost" id="m-no">Cancel</button><button class="btn danger" id="m-yes">OK</button></div></div></div>
+  <div class="toast hidden" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

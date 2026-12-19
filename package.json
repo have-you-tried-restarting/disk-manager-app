@@ -1,0 +1,29 @@
+{
+  "name": "disk-manager",
+  "version": "0.1.0",
+  "description": "Disks, folders, processes and security checks in one clean Windows app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/have-you-tried-restarting/disk-manager-app.git"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/have-you-tried-restarting/disk-manager-app/issues"
+  },
+  "homepage": "https://github.com/have-you-tried-restarting/disk-manager-app#readme",
+  "dependencies": {
+    "systeminformation": "^6.0.4"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "productName": "Disk Manager",
+  "private": true
+}

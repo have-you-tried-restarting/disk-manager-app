@@ -1,0 +1,99 @@
+const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require('electron');
+const path = require('path');
+const os = require('os');
+const fs = require('fs/promises');
+const si = require('systeminformation');
+const { Scanner } = require('./lib/scan');
+const { isProtected } = require('./lib/guard');
+const sec = require('./lib/security');
+
+let win;
+const scanner = new Scanner();
+let scanning = null;
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280, height: 820, minWidth: 960, minHeight: 620,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#16181d' : '#f6f7f9',
+    title: 'Disk Manager',
+    autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  win.loadFile(path.join(__dirname, 'src', 'index.html'));
+}
+
+app.whenReady().then(createWindow);
+app.on('window-all-closed', () => app.quit());
+
+const handle = (name, fn) => ipcMain.handle(name, (_e, ...args) => fn(...args));
+
+// System
+handle('sys:disks', async () => {
+  const [sizes, blocks] = await Promise.all([si.fsSize(), si.blockDevices().catch(() => [])]);
+  return sizes.filter((d) => /^[A-Z]:$/.test(d.mount) && d.size > 0).map((d) => {
+    const b = blocks.find((x) => x.mount === d.mount || x.name === d.mount);
+    return { mount: d.mount, label: (b && b.label) || '', type: d.type, size: d.size, used: d.used, free: d.available, removable: !!(b && b.removable) };
+  });
+});
+handle('sys:stats', async () => {
+  const [load, mem] = await Promise.all([si.currentLoad(), si.mem()]);
+  return { cpu: load.currentLoad, memUsed: mem.active, memTotal: mem.total, uptime: os.uptime(), host: os.hostname() };
+});
+
+// Processes
+let lastProcs = [];
+handle('proc:list', async () => {
+  const p = await si.processes();
+  lastProcs = p.list.filter((x) => x.pid > 4);
+  return lastProcs.map(({ pid, name, cpu, memRss, path: exe, started, user }) => ({ pid, name, cpu, mem: memRss * 1024, path: exe, started, user }));
+});
+handle('proc:kill', (pids) => {
+  const failed = [];
+  for (const pid of [].concat(pids)) {
+    try { process.kill(Number(pid)); } catch (e) { failed.push({ pid, error: e.code === 'EPERM' ? 'Needs administrator rights' : e.message }); }
+  }
+  return { failed };
+});
+
+// Storage
+handle('scan:start', async (root) => {
+  if (scanning) return { busy: true };
+  scanning = scanner.scan(root, (p) => win && win.webContents.send('scan:progress', p));
+  try { return await scanning; } finally { scanning = null; }
+});
+handle('scan:cancel', () => scanner.cancel());
+handle('scan:dir', (dir) => scanner.get(dir));
+handle('scan:bigFiles', () => scanner.bigFiles.slice(0, 50));
+handle('fs:reveal', (p) => shell.showItemInFolder(p));
+handle('fs:trash', async (p) => {
+  if (isProtected(p)) throw new Error('This folder is protected because Windows or your profile needs it.');
+  await shell.trashItem(p);
+  return true;
+});
+handle('clean:sizes', async () => {
+  const tmp = new Scanner();
+  const [t, bin] = await Promise.all([tmp.scan(os.tmpdir()), sec.recycleBinSize().catch(() => 0)]);
+  return { temp: t.size || 0, tempPath: os.tmpdir(), recycleBin: bin };
+});
+handle('clean:temp', async () => {
+  const dir = os.tmpdir();
+  let removed = 0, skipped = 0;
+  for (const name of await fs.readdir(dir)) {
+    try { await fs.rm(path.join(dir, name), { recursive: true, force: true }); removed++; } catch { skipped++; } // in use by a running app
+  }
+  return { removed, skipped };
+});
+handle('clean:recycle', () => sec.emptyRecycleBin());
+
+// Security
+handle('sec:defender', sec.defenderStatus);
+handle('sec:quickScan', sec.quickScan);
+handle('sec:scanFile', (p) => sec.scanFile(String(p)));
+handle('sec:startup', sec.startupApps);
+handle('sec:programs', sec.installedPrograms);
+handle('sec:uninstall', (name) => sec.uninstall(String(name)));
+handle('sec:suspicious', async () => sec.suspiciousProcesses(lastProcs.length ? lastProcs : (await si.processes()).list));
+handle('open:settings', (page) => {
+  const allowed = { startup: 'ms-settings:startupapps', apps: 'ms-settings:appsfeatures', security: 'windowsdefender:', storage: 'ms-settings:storagesense' };
+  if (allowed[page]) shell.openExternal(allowed[page]);
+});
