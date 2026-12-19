@@ -19,7 +19,7 @@ function dimm({ sizeMB = 0, locator, bank, maker = '', part = '', rated = 0, con
 test('lists filled and empty slots in firmware order', () => {
   const buf = Buffer.concat([
     dimm({ locator: 'DIMM_A1', bank: 'BANK 0' }),
-    dimm({ sizeMB: 16384, locator: 'DIMM_A2', bank: 'BANK 1', maker: 'Corsair', part: 'CMK16G', rated: 2133, configured: 3200, rank: 2, mv: 1200 }),
+    dimm({ sizeMB: 16384, locator: 'DIMM_A2', bank: 'BANK 1', maker: 'ExampleRAM', part: 'EX16G-3200', rated: 2133, configured: 3200, rank: 2, mv: 1200 }),
     Buffer.from([127, 4, 0, 0, 0, 0]),
   ]);
   const s = memorySlots(buf);
@@ -27,7 +27,7 @@ test('lists filled and empty slots in firmware order', () => {
   assert.equal(s[0].filled, false);
   assert.deepEqual({ ...s[1], serial: undefined }, {
     locator: 'DIMM_A2', bank: 'BANK 1', size: 16 * 1024 ** 3, filled: true, type: 'DDR4', ratedMTs: 2133, configuredMTs: 3200,
-    maker: 'Corsair', serial: undefined, part: 'CMK16G', rank: 2, voltage: 1.2,
+    maker: 'ExampleRAM', serial: undefined, part: 'EX16G-3200', rank: 2, voltage: 1.2,
   });
 });
 

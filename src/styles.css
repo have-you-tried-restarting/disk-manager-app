@@ -60,7 +60,7 @@ h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
 .side { padding: 16px 18px; position: sticky; top: 0; }
 .muted { color: var(--muted); font-size: 13px; }
-.ellipsis { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ellipsis { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .hidden { display: none !important; }
 .spacer { flex: 1; }
 .empty { padding: 28px 18px; text-align: center; color: var(--muted); }
@@ -105,8 +105,9 @@ h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 .list > .row-item:first-child, .summary + .row-item { border-top: 0; }
 .row-item.click { cursor: pointer; }
 .row-item:hover { background: var(--hover); }
-.row-item .title { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row-item .sub { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-item .title { font-weight: 550; overflow-wrap: break-word; min-width: 0; }
+.row-item .sub { color: var(--muted); font-size: 12.5px; overflow-wrap: break-word; min-width: 0; }
+.compact .row-item .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* full path is in the row's tooltip */
 .row-item .actions { display: flex; gap: 6px; align-items: center; }
 .row-item .hover-only { opacity: 0; transition: opacity .12s; }
 .row-item:hover .hover-only, .row-item:focus-within .hover-only { opacity: 1; }
@@ -212,7 +213,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
   border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px; transition: border-color .15s; }
 .trust b { color: var(--text); font-weight: 600; }
 .trust svg { color: var(--ok); }
-.trust .more { margin-left: auto; color: var(--accent-text); font-weight: 600; white-space: nowrap; }
+.trust .more { margin-left: auto; color: var(--accent-text); font-weight: 600; flex: none; }
 .trust:hover { border-color: var(--line-strong); }
 .dialog.wide { width: 560px; }
 .p-head { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
@@ -260,3 +261,25 @@ input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
 .slotbar .s:not(.full) .slot-id { color: var(--faint); }
 .slot-tip { margin: 0 16px 14px; padding: 10px 12px; border-radius: 6px; background: var(--warn-soft); color: var(--text); font-size: 13px; }
 .drive-block + .drive-block { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+
+/* Narrow windows: let rows and toolbars wrap instead of overflowing */
+header.with-actions, .status, .pane-bar, .toolbar, .g-head, .disk .top, .drive-pick .top, .row-item .actions { flex-wrap: wrap; }
+.row-item .actions { justify-content: flex-end; }
+.status .info { min-width: 220px; }
+.panel-h { flex-wrap: wrap; }
+.kv .v, .kv .k, .metric .k { overflow-wrap: anywhere; }
+table.grid td, table.grid th { overflow-wrap: anywhere; }
+.btn { white-space: normal; text-align: center; min-height: 34px; height: auto; }
+.btn.small { min-height: 28px; }
+@media (max-width: 1100px) {
+  .st-hint { grid-template-columns: 1fr; } .st-hint > div { border-left: 0; border-top: 1px solid var(--line); } .st-hint > div:first-child { border-top: 0; }
+  .metric { grid-template-columns: 100px 1fr; } .metric .v { grid-column: 2; text-align: left; white-space: normal; }
+}
+@media (max-width: 900px) {
+  main { padding: 22px 20px 36px; }
+  .sidebar { width: 64px; } .brand { font-size: 0; padding: 4px 6px 18px; } .nav { font-size: 0; justify-content: center; padding: 0; }
+  .nav svg { width: 20px; height: 20px; } .mini span, .mini b, #foot-ver { display: none; } .mini { grid-template-columns: 1fr; }
+  .graphs { grid-template-columns: 1fr; } .graph.net { grid-column: auto; }
+  .thead, #pr-list .row-item { grid-template-columns: minmax(0, 1fr) 44px 60px 78px 84px; gap: 8px; }
+  .kv { grid-template-columns: 1fr; } .kv > div:nth-child(even) { border-top: 0; padding-top: 0; } .kv > div:nth-child(2) { border-top: 0; }
+}

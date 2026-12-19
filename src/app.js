@@ -12,7 +12,8 @@ function ago(iso) {
   const m = (Date.now() - new Date(iso)) / 60000;
   if (m < 60) return Math.round(m) + ' min ago';
   if (m < 1440) return Math.round(m / 60) + ' h ago';
-  return Math.round(m / 1440) + ' days ago';
+  const d = Math.round(m / 1440);
+  return d === 1 ? '1 day ago' : d + ' days ago';
 }
 const fmtUptime = (s) => (s > 86400 ? Math.floor(s / 86400) + 'd ' : '') + Math.floor((s % 86400) / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm';
 const level = (pct) => (pct >= 90 ? 'bad' : pct >= 75 ? 'warn' : 'ok');
@@ -61,7 +62,7 @@ function confirmBox(title, body, okText = 'OK') {
   $('#m-body').textContent = body;
   $('#m-yes').textContent = okText;
   $('#modal').classList.remove('hidden');
-  $('#m-yes').focus();
+  $('#m-no').focus(); // Enter should never confirm a delete by accident
   return new Promise((res) => {
     const done = (v) => { $('#modal').classList.add('hidden'); $('#m-yes').onclick = $('#m-no').onclick = null; res(v); };
     $('#m-yes').onclick = () => done(true);
@@ -123,7 +124,7 @@ async function loadCleanup() {
     <div class="actions"><span class="size">${fmtBytes(i.size)}</span><button class="btn small" data-clean="${i.key}" ${i.size ? '' : 'disabled'}>${i.btn}</button></div></div>`).join('');
   document.querySelectorAll('[data-clean]').forEach((b) => (b.onclick = async () => {
     const recycle = b.dataset.clean === 'recycle';
-    if (!(await confirmBox(recycle ? 'Empty the Recycle Bin?' : 'Clean temporary files?', recycle ? 'Everything in the Recycle Bin is deleted for good.' : 'Temporary files are deleted for good. Files that apps are using are left alone.', recycle ? 'Empty' : 'Clean'))) return;
+    if (!(await confirmBox(recycle ? 'Empty the Recycle Bin?' : 'Clean temporary files?', recycle ? `${b.closest('.row-item').querySelector('.size').textContent} of files in the Recycle Bin will be deleted for good. This can't be undone.` : `${b.closest('.row-item').querySelector('.size').textContent} of temporary files will be deleted for good. Files that apps are using are skipped. This can't be undone.`, recycle ? 'Empty' : 'Clean'))) return;
     b.disabled = true; b.innerHTML = '<span class="spin"></span>Working';
     const r = recycle ? await api.cleanRecycle() : await api.cleanTemp();
     toast(recycle ? 'Recycle Bin emptied' : `Removed ${r.removed} items${r.skipped ? `, skipped ${r.skipped} in use` : ''}`);
@@ -265,7 +266,7 @@ function renderProcs() {
   $('#pr-list').querySelectorAll('[data-kill]').forEach((b) => (b.onclick = async () => {
     const pids = b.dataset.kill.split(',');
     const name = b.closest('.row-item').querySelector('.title').textContent.replace(/^[▸▾]/, '');
-    if (!(await confirmBox(`End ${name}?`, pids.length > 1 ? `This closes all ${pids.length} of its processes. Unsaved work in them is lost.` : 'Unsaved work in this process is lost.', 'End task'))) return;
+    if (!(await confirmBox(`End ${name}?`, pids.length > 1 ? `This closes all ${pids.length} of its processes. Any unsaved work in them is lost.` : 'Any unsaved work in it is lost.', 'End task'))) return;
     const r = await api.procKill(pids);
     toast(r.failed.length ? `Could not end ${r.failed.length} of ${pids.length}: ${r.failed[0].error}` : `Ended ${name}`);
     setTimeout(refreshProcs, 600);
@@ -300,6 +301,7 @@ async function loadDefender() {
       <button class="btn ghost" data-settings="security">Open Windows Security</button><button class="btn" id="sec-quick">Quick scan</button>`;
     $('#sec-quick').onclick = async (e) => {
       const b = e.currentTarget;
+      if (!(await confirmBox('Run a quick scan?', 'Windows Defender checks the places threats usually hide. It takes a few minutes. If it finds a threat, Defender quarantines it, and you can restore it from Windows Security.', 'Start scan'))) return;
       b.disabled = true; b.innerHTML = '<span class="spin"></span>Scanning, a few minutes';
       const r = await api.secQuickScan();
       toast(r.threatsFound ? 'Threats found. Windows Security is handling them' : r.ok ? 'Quick scan finished. Nothing found' : 'Scan could not run: ' + r.output);
@@ -326,13 +328,14 @@ $('#sec-check').onclick = async (e) => {
       <button class="btn small ghost" data-kill="${s.pids.join(',')}">End</button></div></div>`).join('');
   bindRowButtons(el);
   el.querySelectorAll('[data-scanfile]').forEach((btn) => (btn.onclick = async () => {
+    if (!(await confirmBox('Scan this file with Defender?', `${btn.dataset.scanfile}\n\nIf Defender finds a threat, it quarantines the file, and you can restore it from Windows Security.`, 'Scan'))) return;
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Scanning';
     const r = await api.secScanFile(btn.dataset.scanfile);
     btn.textContent = r.threatsFound ? 'Threat found' : r.ok ? 'Clean' : 'Scan failed';
     if (r.threatsFound) { btn.classList.add('danger'); loadDefender(); }
   }));
   el.querySelectorAll('[data-kill]').forEach((btn) => (btn.onclick = async () => {
-    if (!(await confirmBox('End this program?', 'Unsaved work in it is lost.', 'End'))) return;
+    if (!(await confirmBox('End this program?', 'Any unsaved work in it is lost.', 'End'))) return;
     const r = await api.procKill(btn.dataset.kill.split(','));
     toast(r.failed.length ? r.failed[0].error : 'Ended');
   }));
@@ -352,7 +355,7 @@ function renderPrograms() {
       <div class="actions">${p.sizeKB ? `<span class="size">${fmtBytes(p.sizeKB * 1024)}</span>` : ''}
       ${p.canUninstall ? `<button class="btn small ghost ${all ? 'hover-only' : ''}" data-uninstall="${esc(p.name)}">Uninstall</button>` : ''}</div></div>`).join('');
   el.querySelectorAll('[data-uninstall]').forEach((b) => (b.onclick = async () => {
-    if (!(await confirmBox(`Uninstall ${b.dataset.uninstall}?`, 'Its own uninstaller will open. Follow its steps to finish.', 'Uninstall'))) return;
+    if (!(await confirmBox(`Uninstall ${b.dataset.uninstall}?`, 'Its own uninstaller opens next, and nothing is removed until you go through its steps.', 'Uninstall'))) return;
     try { await api.secUninstall(b.dataset.uninstall); toast('Uninstaller opened'); } catch (err) { toast(String(err.message).replace(/^.*Error: /, '')); }
   }));
 }

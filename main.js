@@ -14,7 +14,7 @@ let scanning = null;
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 960, minHeight: 620,
+    width: 1280, height: 820, minWidth: 760, minHeight: 560,
     backgroundColor: '#0d0f16',
     icon: path.join(__dirname, 'build', 'icon.png'),
     title: 'Disk Manager',

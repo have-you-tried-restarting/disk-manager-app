@@ -4,6 +4,18 @@
 
 <p align="center">See what is filling your drives, what is running, what is inside your PC, and whether anything looks off.<br>A friendlier Task Manager for Windows 10 and 11.</p>
 
+<p align="center">
+  <a href="https://github.com/have-you-tried-restarting/disk-manager-app/releases/latest"><img src="https://img.shields.io/github/v/release/have-you-tried-restarting/disk-manager-app?label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 or 11">
+  <img src="https://img.shields.io/badge/admin%20rights-not%20needed-2ea44f" alt="No admin rights needed">
+  <img src="https://img.shields.io/badge/internet-not%20used-2ea44f" alt="Makes no internet connections">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT licence"></a>
+</p>
+
+<p align="center"><img src="docs/showcase.gif" alt="A tour of Disk Manager with made-up example data: the Overview with live CPU, memory and network graphs and drive cards; Storage scanning drive C and drilling into a user folder with its largest files; Processes grouped by app; the System tabs for CPU, memory slots, graphics card and drives; Security with a flagged download, possibly unwanted programs; and the privacy and safety panel" width="960"></p>
+
+<p align="center"><sub>Shown with made-up example data.</sub></p>
+
 ---
 
 ## Download
@@ -55,6 +67,7 @@ On Windows you can also just double-click `Start Disk Manager.bat`.
 
 - `npm test` runs the tests.
 - `npm run dist` builds the installer and portable `.exe` into `dist/`.
+- `npm run showcase` rebuilds `docs/showcase.gif` from fake demo data (needs [ffmpeg](https://ffmpeg.org) on your PATH).
 
 ## Troubleshooting
 

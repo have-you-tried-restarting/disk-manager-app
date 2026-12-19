@@ -1,18 +1,19 @@
 {
   "name": "disk-manager",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Disks, folders, processes and security checks in one clean Windows app",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist": "electron-builder --win nsis portable"
+    "dist": "electron-builder --win nsis portable",
+    "showcase": "electron scripts/showcase/capture.js && node scripts/showcase/make-gif.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/have-you-tried-restarting/disk-manager-app.git"
   },
-  "author": "",
+  "author": "have-you-tried-restarting",
   "license": "MIT",
   "type": "commonjs",
   "bugs": {
@@ -58,6 +59,7 @@
     },
     "portable": {
       "artifactName": "Disk-Manager-Portable-${version}.${ext}"
-    }
+    },
+    "copyright": "Copyright (c) 2026 have-you-tried-restarting"
   }
 }
