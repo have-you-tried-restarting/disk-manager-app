@@ -1,56 +1,139 @@
-<p align="center"><img src="build/icon.png" width="96" alt="Disk Manager icon"></p>
+<p align="center"><img src="build/icon.png" width="88" alt="Disk Manager icon"></p>
 
 <h1 align="center">Disk Manager</h1>
 
-<p align="center">See what is filling your drives, what is running, what is inside your PC, and whether anything looks off.<br>A friendlier Task Manager for Windows 10 and 11.</p>
+<p align="center"><b>Task Manager, if it actually told you things.</b><br>
+See what is filling your drives, what is running, what is inside your PC, and whether anything looks off.</p>
 
 <p align="center">
-  <a href="https://github.com/have-you-tried-restarting/disk-manager-app/releases/latest"><img src="https://img.shields.io/github/v/release/have-you-tried-restarting/disk-manager-app?label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 or 11">
-  <img src="https://img.shields.io/badge/admin%20rights-not%20needed-2ea44f" alt="No admin rights needed">
-  <img src="https://img.shields.io/badge/internet-not%20used-2ea44f" alt="Makes no internet connections">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT licence"></a>
+  <a href="https://github.com/have-you-tried-restarting/disk-manager-app/releases/latest"><img src="https://img.shields.io/github/v/release/have-you-tried-restarting/disk-manager-app?style=for-the-badge&color=22C55E&label=download%20for%20windows" alt="Download for Windows"></a>
 </p>
 
-<p align="center"><img src="docs/showcase.gif" alt="A tour of Disk Manager with made-up example data: the Overview with live CPU, memory and network graphs and drive cards; Storage scanning drive C and drilling into a user folder with its largest files; Processes grouped by app; the System tabs for CPU, memory slots, graphics card and drives; Security with a flagged download, possibly unwanted programs; and the privacy and safety panel" width="960"></p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows 10 or 11">
+  <img src="https://img.shields.io/badge/admin%20rights-not%20needed-22C55E?style=flat-square" alt="No admin rights needed">
+  <img src="https://img.shields.io/badge/internet-never%20used-22C55E?style=flat-square" alt="Makes no internet connections">
+  <img src="https://img.shields.io/badge/built%20with-Electron-47848F?style=flat-square&logo=electron&logoColor=white" alt="Built with Electron">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-555?style=flat-square" alt="MIT licence"></a>
+</p>
 
-<p align="center"><sub>Shown with made-up example data.</sub></p>
+<p align="center"><img src="docs/showcase.gif" alt="A tour of Disk Manager with made-up example data: the Overview with live CPU, memory and network graphs and drive cards; Storage scanning drive C and drilling into a user folder with its largest files; Processes grouped by app; the System tabs for CPU, memory slots, graphics card and drives; Security with a flagged download and possibly unwanted programs; and the privacy and safety panel" width="900"></p>
+
+<p align="center"><sub>Every screenshot here uses made-up example data.</sub></p>
+
+<p align="center">
+  <b>Find space hogs</b> &nbsp;·&nbsp; <b>Watch every process</b> &nbsp;·&nbsp; <b>Know your hardware</b> &nbsp;·&nbsp; <b>Spot sketchy apps</b> &nbsp;·&nbsp; <b>Nothing leaves your PC</b>
+</p>
 
 ---
 
-## Download
+## Quick start
 
-1. Open the **[Releases](../../releases/latest)** page.
-2. Download one of these:
-   - **`Disk-Manager-Setup-x.y.z.exe`**: installs the app with a Start menu and desktop shortcut. Uninstall it any time from Windows Settings.
-   - **`Disk-Manager-Portable-x.y.z.exe`**: no install. Double-click it and it runs. Delete the file when you are done.
-3. Run it.
+1. Go to the **[latest release](../../releases/latest)**.
+2. Download **`Disk-Manager-Setup-x.y.z.exe`** to install it, or **`Disk-Manager-Portable-x.y.z.exe`** to run it without installing.
+3. Double-click it. That's it.
 
-> **Downloaded the ZIP from the green "Code" button instead?** That is the source code, not the app. Either grab the `.exe` from Releases, or unzip it and double-click **`Start Disk Manager.bat`**. The first run needs [Node.js](https://nodejs.org) (the .bat opens the download page if it's missing) and takes a minute to set up.
+> [!NOTE]
+> **"Windows protected your PC"?** The app isn't code-signed yet (certificates cost money), so SmartScreen is cautious. Click **More info**, then **Run anyway**. Rather check first? All the code is right here, and you can [build it yourself](#build-it-yourself).
 
-> **"Windows protected your PC"?** The app is not code-signed yet (a certificate costs money), so SmartScreen warns about it. Click **More info**, then **Run anyway**. If you'd rather check first, the code is all here and you can build the app yourself (see below).
+## What's inside
 
-## What it does
+<table>
+<tr>
+<td width="50%"><img src="docs/screens/overview.png" alt="Overview page with live CPU, memory and network graphs and a card for each drive"></td>
+<td>
 
-| Page | What you get |
+### Overview
+Live CPU, memory and network graphs, a card for every drive showing how full it is, and one-click cleanup for the Recycle Bin and temporary files. Plus a "This PC" summary of your parts.
+
+</td>
+</tr>
+<tr>
+<td>
+
+### Storage
+Scan a drive and click into folders, biggest first. Common folders come with a plain-English note and a label: **Safe to clean**, **Careful** or **Leave alone**. Your largest files are listed alongside, and anything you remove goes to the Recycle Bin.
+
+</td>
+<td width="50%"><img src="docs/screens/storage.png" alt="Storage page drilling into a user folder, with folder sizes, notes and a largest files list"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screens/processes.png" alt="Processes page listing apps grouped by name with CPU and memory use"></td>
+<td>
+
+### Processes
+Everything that's running, grouped by app, with CPU and memory use. Search, sort, expand an app to see each process, and end tasks.
+
+</td>
+</tr>
+<tr>
+<td>
+
+### System, for the nerds
+CPU-Z-style detail on every part. CPU model, performance and efficient cores, cache and live clock speed. **Which slot each RAM stick is in**, XMP and channel mode. GPU load, temperature, power, PCIe link and vBIOS. Displays with their real resolution and refresh rate. Which drive letters live on which drive. **Copy specs** gives you a clean summary for forums or Discord.
+
+</td>
+<td width="50%"><img src="docs/screens/memory.png" alt="System page Memory tab showing slots A1 and B1 empty and A2 and B2 filled, with dual channel and XMP on"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screens/graphics.png" alt="System page Graphics tab with live GPU load, temperature, power and clocks"></td>
+<td>
+
+### Live hardware stats
+GPU load, video memory, temperature, power against its limit, fan, clocks and performance state, updated every couple of seconds. NVIDIA cards report the most detail.
+
+</td>
+</tr>
+<tr>
+<td>
+
+### Security
+Windows Defender status with a one-click quick scan. Flags running programs that are unsigned or running from odd places like Downloads, installed programs known to be unwanted (driver updaters, "PC optimizers", toolbars), and lists everything that starts with Windows.
+
+</td>
+<td width="50%"><img src="docs/screens/security.png" alt="Security page with Defender protected and an unsigned program from Downloads flagged"></td>
+</tr>
+</table>
+
+## Private and safe by design
+
+| | |
 |---|---|
-| **Overview** | Live CPU, memory and network graphs, every drive with how full it is, one-click cleanup of the Recycle Bin and temporary files, and a quick summary of your PC. |
-| **Storage** | Scan any drive, then click through folders sorted by size. Common folders are labelled ("Safe to clean", "Leave alone") with a short note on what they are. Shows your largest files too. Send folders to the Recycle Bin or open them in Explorer. |
-| **Processes** | Everything running, grouped by app, with CPU and memory use. Search, sort and end tasks. |
-| **System** | CPU-Z style details: CPU model, clocks, caches and per-thread load; RAM sticks, speed and free slots; GPU load, temperature, power, clocks and video memory; displays; motherboard and BIOS; physical drives and their health; network adapters; Windows version and build. **Copy specs** copies a clean summary for forums or Discord. |
-| **Security** | Windows Defender status, past detections and a quick-scan button. Checks running programs for missing signatures or odd locations, flags installed programs known to be unwanted (driver updaters, "PC optimizers", toolbars), and lists what starts with Windows. |
+| 🔒 **Nothing leaves your PC** | No internet connections. No accounts, ads, analytics or tracking. |
+| 🧠 **Nothing is saved** | Results stay in memory and are gone when you close the app. |
+| 📦 **Nothing extra installed** | No drivers, services, browser add-ons or startup entries. |
+| ✋ **Nothing deleted without asking** | Every delete, cleanup, uninstall, scan and "End task" asks first. Folders go to the Recycle Bin. |
+| 🛡️ **Windows is protected** | Windows, Program Files and your main profile folders can't be deleted from the app. |
+| 🙈 **Serials stay hidden** | Serial numbers, IP and MAC addresses are hidden unless you turn them on, and never copied. |
+| 👤 **No admin rights** | Runs as a normal app. Virus scans are done by Windows Defender itself. |
 
-## Privacy and safety
+The "possibly unwanted" and "worth a look" flags are hints based on names, signatures and folders. They aren't a virus scan, so use the Defender buttons for that.
 
-- **Nothing leaves your PC.** No internet connections, accounts, ads, analytics or tracking.
-- **Nothing is saved.** Results live in memory and are gone when you close the app.
-- **Nothing extra is installed.** No drivers, services, browser add-ons or startup entries.
-- **Nothing is deleted without asking.** Every delete, cleanup, uninstall and "End task" asks first, and folders go to the Recycle Bin.
-- **Windows is protected.** Windows, Program Files and your main profile folders can't be deleted from the app.
-- **Serials stay hidden.** Serial numbers, IP and MAC addresses are hidden unless you turn them on, and "Copy specs" never includes them.
-- **No admin rights needed.** Virus scans are done by Windows Defender itself.
+## FAQ
 
-Good to know: the "possibly unwanted" and "worth a look" flags are hints based on names, signatures and folders. They are not a virus scan. Use the Defender buttons for that.
+<details>
+<summary><b>I downloaded the ZIP from the green "Code" button. Where's the app?</b></summary>
+
+That ZIP is the source code. Either grab the `.exe` from [Releases](../../releases/latest), or unzip it and double-click **`Start Disk Manager.bat`**. That route needs [Node.js](https://nodejs.org) (the .bat opens its download page if it's missing), and the first run takes a minute to set up.
+</details>
+
+<details>
+<summary><b>A process won't end, or a folder looks smaller than expected.</b></summary>
+
+Some system processes and folders need administrator rights. The app runs without them and tells you when it's blocked.
+</details>
+
+<details>
+<summary><b>Why no CPU temperature?</b></summary>
+
+Windows doesn't share it without extra drivers, and Disk Manager doesn't install any. GPU temperature comes from the graphics driver, so it shows on cards that report it (NVIDIA does).
+</details>
+
+<details>
+<summary><b>How do I uninstall it?</b></summary>
+
+Installed version: Windows Settings → Apps → Disk Manager → Uninstall. Portable version: delete the `.exe`. Either way, you can also delete the small `%APPDATA%\Disk Manager` folder, which only holds the app window's cache.
+</details>
 
 ## Build it yourself
 
@@ -63,18 +146,15 @@ npm install
 npm start
 ```
 
-On Windows you can also just double-click `Start Disk Manager.bat`.
-
-- `npm test` runs the tests.
-- `npm run dist` builds the installer and portable `.exe` into `dist/`.
-- `npm run showcase` rebuilds `docs/showcase.gif` from fake demo data (needs [ffmpeg](https://ffmpeg.org) on your PATH).
-
-## Troubleshooting
-
-- **A process won't end, or a folder shows as smaller than expected.** Some system processes and folders need administrator rights. The app tells you when it is blocked.
-- **No GPU temperature or power numbers.** These come from the graphics driver. NVIDIA cards report them; some others don't.
-- **CPU temperature isn't shown.** Windows doesn't share it without extra drivers, and the app doesn't install any.
+| Command | What it does |
+|---|---|
+| `npm start` | Runs the app from source (or double-click `Start Disk Manager.bat`) |
+| `npm test` | Runs the tests |
+| `npm run dist` | Builds the installer and portable `.exe` into `dist/` |
+| `npm run showcase` | Rebuilds the GIF from fake demo data (needs [ffmpeg](https://ffmpeg.org)) |
 
 ## License
 
 [MIT](LICENSE). Free to use, change and share.
+
+<p align="center"><br>If Disk Manager helped you free up some space, a ⭐ helps other people find it.</p>
