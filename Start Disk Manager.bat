@@ -12,11 +12,12 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist node_modules (
+if not exist "node_modules\electron\dist\electron.exe" (
   echo First run: setting things up. This takes a minute or two...
   call npm install
   if errorlevel 1 ( echo Setup failed. See the messages above. & pause & exit /b 1 )
 )
 
-echo Starting Disk Manager...
-call npm start
+rem Start the app as its own window so this console can close straight away.
+start "" "node_modules\electron\dist\electron.exe" .
+exit /b 0
