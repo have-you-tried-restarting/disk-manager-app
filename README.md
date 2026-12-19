@@ -14,6 +14,8 @@
    - **`Disk-Manager-Portable-x.y.z.exe`**: no install. Double-click it and it runs. Delete the file when you are done.
 3. Run it.
 
+> **Downloaded the ZIP from the green "Code" button instead?** That is the source code, not the app. Either grab the `.exe` from Releases, or unzip it and double-click **`Start Disk Manager.bat`**. The first run needs [Node.js](https://nodejs.org) (the .bat opens the download page if it's missing) and takes a minute to set up.
+
 > **"Windows protected your PC"?** The app is not code-signed yet (a certificate costs money), so SmartScreen warns about it. Click **More info**, then **Run anyway**. If you'd rather check first, the code is all here and you can build the app yourself (see below).
 
 ## What it does
@@ -48,6 +50,8 @@ cd disk-manager-app
 npm install
 npm start
 ```
+
+On Windows you can also just double-click `Start Disk Manager.bat`.
 
 - `npm test` runs the tests.
 - `npm run dist` builds the installer and portable `.exe` into `dist/`.
