@@ -13,7 +13,7 @@
     "url": "git+https://github.com/have-you-tried-restarting/disk-manager-app.git"
   },
   "author": "",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/have-you-tried-restarting/disk-manager-app/issues"

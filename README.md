@@ -57,3 +57,7 @@ npm start
 - **A process won't end, or a folder shows as smaller than expected.** Some system processes and folders need administrator rights. The app tells you when it is blocked.
 - **No GPU temperature or power numbers.** These come from the graphics driver. NVIDIA cards report them; some others don't.
 - **CPU temperature isn't shown.** Windows doesn't share it without extra drivers, and the app doesn't install any.
+
+## License
+
+[MIT](LICENSE). Free to use, change and share.
