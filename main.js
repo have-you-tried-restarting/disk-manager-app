@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs/promises');
@@ -6,6 +6,7 @@ const si = require('systeminformation');
 const { Scanner } = require('./lib/scan');
 const { isProtected } = require('./lib/guard');
 const sec = require('./lib/security');
+const hw = require('./lib/hardware');
 
 let win;
 const scanner = new Scanner();
@@ -14,14 +15,16 @@ let scanning = null;
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 960, minHeight: 620,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#16181d' : '#f6f7f9',
+    backgroundColor: '#0d0f16',
+    icon: path.join(__dirname, 'build', 'icon.png'),
     title: 'Disk Manager',
     autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
+app.setAppUserModelId('com.diskmanager.app');
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
 
@@ -35,10 +38,10 @@ handle('sys:disks', async () => {
     return { mount: d.mount, label: (b && b.label) || '', type: d.type, size: d.size, used: d.used, free: d.available, removable: !!(b && b.removable) };
   });
 });
-handle('sys:stats', async () => {
-  const [load, mem] = await Promise.all([si.currentLoad(), si.mem()]);
-  return { cpu: load.currentLoad, memUsed: mem.active, memTotal: mem.total, uptime: os.uptime(), host: os.hostname() };
-});
+handle('hw:static', hw.hardware);
+handle('hw:live', (opts) => hw.live(opts));
+handle('clip:write', (text) => clipboard.writeText(String(text)));
+handle('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron }));
 
 // Processes
 let lastProcs = [];

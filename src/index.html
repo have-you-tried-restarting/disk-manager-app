@@ -8,30 +8,47 @@
 </head>
 <body>
   <nav class="sidebar">
-    <div class="brand"><span class="logo"></span>Disk Manager</div>
-    <button class="nav active" data-page="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
-    <button class="nav" data-page="storage"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Storage</button>
-    <button class="nav" data-page="processes"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Processes</button>
-    <button class="nav" data-page="security"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security</button>
-    <div class="sidebar-foot" id="foot"></div>
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/></svg></span>Disk Manager</div>
+    <button class="nav active" data-page="overview" style="--c:var(--c-overview)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
+    <button class="nav" data-page="storage" style="--c:var(--c-storage)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Storage</button>
+    <button class="nav" data-page="processes" style="--c:var(--c-proc)"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Processes</button>
+    <button class="nav" data-page="system" style="--c:var(--c-system)"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="10" y="10" width="4" height="4"/></svg>System</button>
+    <button class="nav" data-page="security" style="--c:var(--c-security)"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security</button>
+    <button class="nav privacy-link" data-privacy style="--c:var(--ok)"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Privacy &amp; safety</button>
+    <div class="sidebar-foot">
+      <div class="mini"><span>CPU</span><div class="meter"><i id="foot-cpu" class="cpu"></i></div></div>
+      <div class="mini"><span>RAM</span><div class="meter"><i id="foot-mem" class="mem"></i></div></div>
+      <div class="muted small" id="foot-ver"></div>
+    </div>
   </nav>
 
   <main>
     <section class="page active" id="overview">
-      <header><h1>Overview</h1><p id="ov-sub">Your drives and system at a glance</p></header>
-      <div class="disk-grid" id="ov-disks"></div>
-      <div class="row">
-        <div class="card tile"><span class="label">CPU</span><span class="big" id="ov-cpu">–</span><div class="meter"><i id="ov-cpu-bar"></i></div></div>
-        <div class="card tile"><span class="label">Memory</span><span class="big" id="ov-mem">–</span><div class="meter"><i id="ov-mem-bar"></i></div></div>
-        <div class="card tile"><span class="label">Up for</span><span class="big" id="ov-up">–</span><span class="muted" id="ov-host"></span></div>
+      <header><h1>Overview</h1><p id="ov-sub">Your PC at a glance</p></header>
+      <button class="trust" data-privacy><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span><b>Private and local.</b> Nothing is uploaded or saved, and nothing is deleted unless you confirm it.</span><span class="more">How we keep you safe →</span></button>
+      <div class="graphs">
+        <div class="card graph cpu"><div class="g-head"><span class="label">CPU</span><span class="big" id="g-cpu">–</span><span class="muted" id="g-cpu-sub"></span></div><canvas id="c-cpu"></canvas></div>
+        <div class="card graph mem"><div class="g-head"><span class="label">Memory</span><span class="big" id="g-mem">–</span><span class="muted" id="g-mem-sub"></span></div><canvas id="c-mem"></canvas></div>
+        <div class="card graph net"><div class="g-head"><span class="label">Network</span><span class="big" id="g-net">–</span><span class="muted" id="g-net-sub"></span></div><canvas id="c-net"></canvas></div>
       </div>
-      <h2>Quick cleanup</h2>
-      <div class="card list" id="ov-clean"><div class="empty">Measuring…</div></div>
+      <h2>Drives</h2>
+      <div class="disk-grid" id="ov-disks"></div>
+      <div class="two">
+        <div>
+          <h2>Quick cleanup</h2>
+          <div class="card list" id="ov-clean"><div class="empty">Measuring…</div></div>
+        </div>
+        <div>
+          <h2>This PC <button class="btn small ghost" id="ov-more">All details</button></h2>
+          <div class="card pc" id="ov-pc"><div class="empty">Reading hardware…</div></div>
+        </div>
+      </div>
     </section>
 
     <section class="page" id="storage">
       <header><h1>Storage</h1><p id="st-sub">Pick a drive to see what is using its space</p></header>
-      <div class="toolbar"><div class="chips" id="st-drives"></div><span class="spacer"></span><span class="muted" id="st-progress"></span><button class="btn ghost hidden" id="st-cancel">Cancel</button></div>
+      <div class="toolbar"><div class="chips" id="st-drives"></div><span class="spacer"></span><span class="muted ellipsis" id="st-progress"></span><button class="btn ghost hidden" id="st-cancel">Cancel</button></div>
       <div class="split">
         <div class="card">
           <div class="crumbs" id="st-crumbs"></div>
@@ -46,11 +63,21 @@
 
     <section class="page" id="processes">
       <header><h1>Processes</h1><p id="pr-sub">What is running right now</p></header>
-      <div class="toolbar"><input type="search" id="pr-search" placeholder="Search processes"><span class="spacer"></span><span class="muted" id="pr-totals"></span></div>
+      <div class="toolbar"><input type="search" id="pr-search" placeholder="Search by name or PID"><span class="spacer"></span><span class="muted" id="pr-totals"></span></div>
       <div class="card">
         <div class="thead" id="pr-head"><span data-sort="name">Name</span><span data-sort="count">Count</span><span data-sort="cpu" class="num">CPU</span><span data-sort="mem" class="num">Memory</span><span></span></div>
         <div class="list" id="pr-list"><div class="empty">Loading…</div></div>
       </div>
+    </section>
+
+    <section class="page" id="system">
+      <header class="with-actions"><div><h1>System</h1><p id="sy-sub">Every part inside your PC</p></div>
+        <div class="actions"><label class="toggle"><input type="checkbox" id="sy-private"> Show serials &amp; addresses</label><button class="btn ghost" id="sy-copy">Copy specs</button></div></header>
+      <div class="tabs" id="sy-tabs">
+        <button data-tab="cpu" class="active">CPU</button><button data-tab="memory">Memory</button><button data-tab="graphics">Graphics</button>
+        <button data-tab="board">Motherboard</button><button data-tab="drives">Drives</button><button data-tab="network">Network</button><button data-tab="windows">Windows</button>
+      </div>
+      <div id="sy-body"><div class="empty"><span class="spin"></span>Reading hardware. This takes a few seconds the first time.</div></div>
     </section>
 
     <section class="page" id="security">
@@ -66,6 +93,20 @@
   </main>
 
   <div class="modal hidden" id="modal"><div class="dialog"><h3 id="m-title"></h3><p id="m-body"></p><div class="actions"><button class="btn ghost" id="m-no">Cancel</button><button class="btn danger" id="m-yes">OK</button></div></div></div>
+  <div class="modal hidden" id="privacy"><div class="dialog wide">
+    <div class="p-head"><span class="badge ok"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><h3>Your privacy and safety</h3><div class="muted">What this app does, and what it never does</div></div></div>
+    <ul class="promises">
+      <li><b>Nothing leaves your PC.</b> The app makes no internet connections. No accounts, no ads, no analytics, no tracking.</li>
+      <li><b>Nothing is saved.</b> Scan results, process lists and hardware details are kept in memory only and are gone when you close the app.</li>
+      <li><b>Nothing extra is installed.</b> No drivers, services, browser add-ons or background tasks, and it does not start with Windows.</li>
+      <li><b>Nothing is deleted without you.</b> Every delete, cleanup, uninstall or "End task" asks first. Folders go to the Recycle Bin, so you can restore them.</li>
+      <li><b>Windows is protected.</b> Windows, Program Files and your main profile folders cannot be deleted from here, even by accident.</li>
+      <li><b>Serials stay hidden.</b> Serial numbers, IP and MAC addresses are hidden unless you turn them on, and "Copy specs" never includes them.</li>
+      <li><b>No admin rights needed.</b> It runs as a normal app. Virus scans are done by Windows Defender itself.</li>
+      <li><b>Code you can check.</b> All of the code is on GitHub for anyone to read.</li>
+    </ul>
+    <div class="actions"><button class="btn" id="privacy-ok">Got it</button></div>
+  </div></div>
   <div class="toast hidden" id="toast"></div>
   <script src="app.js"></script>
 </body>

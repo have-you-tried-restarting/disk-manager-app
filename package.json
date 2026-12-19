@@ -1,11 +1,12 @@
 {
   "name": "disk-manager",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Disks, folders, processes and security checks in one clean Windows app",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test"
+    "test": "node --test",
+    "dist": "electron-builder --win nsis portable"
   },
   "repository": {
     "type": "git",
@@ -22,8 +23,41 @@
     "systeminformation": "^6.0.4"
   },
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "productName": "Disk Manager",
-  "private": true
+  "private": true,
+  "build": {
+    "appId": "com.diskmanager.app",
+    "productName": "Disk Manager",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "src/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Disk-Manager-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Disk-Manager-Portable-${version}.${ext}"
+    }
+  }
 }

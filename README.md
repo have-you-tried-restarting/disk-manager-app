@@ -1,25 +1,59 @@
-# Disk Manager
+<p align="center"><img src="build/icon.png" width="96" alt="Disk Manager icon"></p>
 
-A Windows desktop app: a cleaner, friendlier Task Manager that also shows what is filling your disks.
+<h1 align="center">Disk Manager</h1>
 
-- See every drive and what is taking up space
-- Browse folders by size and send junk to the Recycle Bin
-- View and end running processes
-- Check Windows Defender status, startup apps and possibly unwanted programs
+<p align="center">See what is filling your drives, what is running, what is inside your PC, and whether anything looks off.<br>A friendlier Task Manager for Windows 10 and 11.</p>
 
-## Run it
+---
 
-Needs Windows 10/11 and [Node.js](https://nodejs.org) 20+.
+## Download
+
+1. Open the **[Releases](../../releases/latest)** page.
+2. Download one of these:
+   - **`Disk-Manager-Setup-x.y.z.exe`**: installs the app with a Start menu and desktop shortcut. Uninstall it any time from Windows Settings.
+   - **`Disk-Manager-Portable-x.y.z.exe`**: no install. Double-click it and it runs. Delete the file when you are done.
+3. Run it.
+
+> **"Windows protected your PC"?** The app is not code-signed yet (a certificate costs money), so SmartScreen warns about it. Click **More info**, then **Run anyway**. If you'd rather check first, the code is all here and you can build the app yourself (see below).
+
+## What it does
+
+| Page | What you get |
+|---|---|
+| **Overview** | Live CPU, memory and network graphs, every drive with how full it is, one-click cleanup of the Recycle Bin and temporary files, and a quick summary of your PC. |
+| **Storage** | Scan any drive, then click through folders sorted by size. Common folders are labelled ("Safe to clean", "Leave alone") with a short note on what they are. Shows your largest files too. Send folders to the Recycle Bin or open them in Explorer. |
+| **Processes** | Everything running, grouped by app, with CPU and memory use. Search, sort and end tasks. |
+| **System** | CPU-Z style details: CPU model, clocks, caches and per-thread load; RAM sticks, speed and free slots; GPU load, temperature, power, clocks and video memory; displays; motherboard and BIOS; physical drives and their health; network adapters; Windows version and build. **Copy specs** copies a clean summary for forums or Discord. |
+| **Security** | Windows Defender status, past detections and a quick-scan button. Checks running programs for missing signatures or odd locations, flags installed programs known to be unwanted (driver updaters, "PC optimizers", toolbars), and lists what starts with Windows. |
+
+## Privacy and safety
+
+- **Nothing leaves your PC.** No internet connections, accounts, ads, analytics or tracking.
+- **Nothing is saved.** Results live in memory and are gone when you close the app.
+- **Nothing extra is installed.** No drivers, services, browser add-ons or startup entries.
+- **Nothing is deleted without asking.** Every delete, cleanup, uninstall and "End task" asks first, and folders go to the Recycle Bin.
+- **Windows is protected.** Windows, Program Files and your main profile folders can't be deleted from the app.
+- **Serials stay hidden.** Serial numbers, IP and MAC addresses are hidden unless you turn them on, and "Copy specs" never includes them.
+- **No admin rights needed.** Virus scans are done by Windows Defender itself.
+
+Good to know: the "possibly unwanted" and "worth a look" flags are hints based on names, signatures and folders. They are not a virus scan. Use the Defender buttons for that.
+
+## Build it yourself
+
+Needs [Node.js](https://nodejs.org) 20 or newer.
 
 ```
+git clone https://github.com/have-you-tried-restarting/disk-manager-app.git
+cd disk-manager-app
 npm install
 npm start
 ```
 
-Run `npm test` for the unit tests.
+- `npm test` runs the tests.
+- `npm run dist` builds the installer and portable `.exe` into `dist/`.
 
-## What it does not do
+## Troubleshooting
 
-- It never deletes Windows, Program Files or your profile folders, and folder deletes go to the Recycle Bin.
-- "Possibly unwanted" flags are name-based hints, and the running-program check looks at signatures and folders. Neither is a virus scan: use the Defender buttons for that.
-- Some processes and folders need administrator rights; the app runs without them and says when it is blocked.
+- **A process won't end, or a folder shows as smaller than expected.** Some system processes and folders need administrator rights. The app tells you when it is blocked.
+- **No GPU temperature or power numbers.** These come from the graphics driver. NVIDIA cards report them; some others don't.
+- **CPU temperature isn't shown.** Windows doesn't share it without extra drivers, and the app doesn't install any.
