@@ -1,6 +1,6 @@
 {
   "name": "disk-manager",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Disks, folders, processes and security checks in one clean Windows app",
   "main": "main.js",
   "scripts": {

@@ -103,7 +103,7 @@ handle('sec:scanFile', (p) => sec.scanFile(String(p)));
 handle('sec:startup', sec.startupApps);
 handle('sec:programs', sec.installedPrograms);
 handle('sec:uninstall', (name) => sec.uninstall(String(name)));
-handle('sec:suspicious', async () => sec.suspiciousProcesses(lastProcs.length ? lastProcs : (await si.processes()).list));
+handle('sec:suspicious', async () => sec.suspiciousProcesses(lastProcs.length ? lastProcs : (await si.processes()).list, process.execPath));
 handle('open:settings', (page) => {
   const allowed = { startup: 'ms-settings:startupapps', apps: 'ms-settings:appsfeatures', security: 'windowsdefender:', storage: 'ms-settings:storagesense' };
   if (allowed[page]) shell.openExternal(allowed[page]);
