@@ -100,7 +100,7 @@ Windows Defender status with a one-click quick scan. Scores running programs, st
 | | |
 |---|---|
 | 🔒 **Nothing leaves your PC** | No internet connections. No accounts, ads, analytics or tracking. |
-| 🧠 **Nothing is saved** | Results stay in memory and are gone when you close the app. |
+| 🧠 **Results aren't saved** | They stay in memory and are gone when you close the app. It only remembers whether sound is on. |
 | 📦 **Nothing extra installed** | No drivers, services, browser add-ons or startup entries. |
 | ✋ **Nothing deleted without asking** | Every delete, cleanup, uninstall, scan and "End task" asks first. Folders go to the Recycle Bin. |
 | 🛡️ **Windows is protected** | Windows, Program Files and your main profile folders can't be deleted from the app. |
@@ -132,7 +132,7 @@ Windows doesn't share it without extra drivers, and Disk Manager doesn't install
 <details>
 <summary><b>How do I uninstall it?</b></summary>
 
-Installed version: Windows Settings → Apps → Disk Manager → Uninstall. Portable version: delete the `.exe`. Either way, you can also delete the small `%APPDATA%\Disk Manager` folder, which only holds the app window's cache.
+Installed version: Windows Settings → Apps → Disk Manager → Uninstall. Portable version: delete the `.exe`. Either way, you can also delete the small `%APPDATA%\Disk Manager` folder, which only holds the app window's cache and your sound setting.
 </details>
 
 ## Build it yourself

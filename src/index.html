@@ -18,7 +18,8 @@
     <div class="sidebar-foot">
       <div class="mini"><span>CPU</span><div class="meter"><i id="foot-cpu" class="cpu"></i></div><b id="foot-cpu-v">–</b></div>
       <div class="mini"><span>RAM</span><div class="meter"><i id="foot-mem" class="mem"></i></div><b id="foot-mem-v">–</b></div>
-      <div class="muted small" id="foot-ver"></div>
+      <div class="foot-row"><span class="muted small" id="foot-ver"></span>
+        <button class="icon-btn" id="sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="wave" d="M15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.500a8 8 0 0 1 0 11"/><path class="cut" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
     </div>
   </nav>
 
@@ -26,7 +27,7 @@
     <section class="page active" id="overview">
       <header><h1>Overview</h1><p id="ov-sub">Your PC at a glance</p></header>
       <button class="trust" data-privacy><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-        <span><b>Private and local.</b> Nothing is uploaded or saved, and nothing is deleted unless you confirm it.</span><span class="more">How we keep you safe →</span></button>
+        <span><b>Private and local.</b> Nothing is uploaded, results aren't saved, and nothing is deleted unless you confirm it.</span><span class="more">How we keep you safe →</span></button>
       <div class="graphs">
         <div class="card graph cpu"><div class="g-head"><span class="label">CPU</span><span class="big" id="g-cpu">–</span><span class="muted" id="g-cpu-sub"></span></div><canvas id="c-cpu"></canvas></div>
         <div class="card graph mem"><div class="g-head"><span class="label">Memory</span><span class="big" id="g-mem">–</span><span class="muted" id="g-mem-sub"></span></div><canvas id="c-mem"></canvas></div>
@@ -125,7 +126,7 @@
     <div class="p-head"><span class="badge ok"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><h3>Your privacy and safety</h3><div class="muted">What this app does, and what it never does</div></div></div>
     <ul class="promises">
       <li><b>Nothing leaves your PC.</b> The app makes no internet connections. No accounts, no ads, no analytics, no tracking.</li>
-      <li><b>Nothing is saved.</b> Scan results, process lists, startup commands, Run box history and hardware details are kept in memory only and are gone when you close the app.</li>
+      <li><b>Your results aren't saved.</b> Scan results, process lists, startup commands, Run box history and hardware details are kept in memory only and are gone when you close the app. It only remembers whether sound is on.</li>
       <li><b>Nothing extra is installed.</b> No drivers, services, browser add-ons or background tasks, and it does not start with Windows. Live watch only runs while the app is open.</li>
       <li><b>Nothing is deleted without you.</b> Every delete, cleanup, uninstall or "End task" asks first. Folders go to the Recycle Bin, so you can restore them.</li>
       <li><b>Windows is protected.</b> Windows, Program Files and your main profile folders cannot be deleted from here, even by accident.</li>
@@ -136,6 +137,7 @@
     <div class="actions"><button class="btn" id="privacy-ok">Got it</button></div>
   </div></div>
   <div class="toast hidden" id="toast"></div>
+  <script src="feel.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

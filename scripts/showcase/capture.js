@@ -25,6 +25,7 @@ const steps = [
   ['system-drives', "document.querySelector('#sy-tabs [data-tab=drives]').click()"],
   ['security', "go('security'); await new Promise((r) => setTimeout(r, 400))"],
   ['security-programs', "document.querySelector('#sec-tabs [data-pane=programs]').click()"],
+  ['security-watch', "document.querySelector('#sec-tabs [data-pane=watch]').click()"],
   ['privacy', "document.querySelector('[data-privacy]').click()"],
 ];
 

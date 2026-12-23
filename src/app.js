@@ -57,11 +57,13 @@ const HINTS = [
 const hintFor = (p) => HINTS.find(([re]) => re.test(p.toLowerCase())) || null;
 
 // Modal + toast
-function confirmBox(title, body, okText = 'OK') {
+function confirmBox(title, body, okText = 'OK', danger = true) {
   $('#m-title').textContent = title;
   $('#m-body').textContent = body;
   $('#m-yes').textContent = okText;
+  $('#m-yes').classList.toggle('danger', danger);
   $('#modal').classList.remove('hidden');
+  play('open');
   $('#m-no').focus(); // Enter should never confirm a delete by accident
   return new Promise((res) => {
     const done = (v) => { $('#modal').classList.add('hidden'); $('#m-yes').onclick = $('#m-no').onclick = null; res(v); };
@@ -70,7 +72,8 @@ function confirmBox(title, body, okText = 'OK') {
   });
 }
 let toastTimer;
-function toast(msg) {
+function toast(msg, sound = 'done') {
+  play(sound);
   const t = $('#toast');
   t.textContent = msg;
   t.classList.remove('hidden');
@@ -162,8 +165,8 @@ async function startScan(mount) {
   $('#st-files').innerHTML = '<div class="empty">Shows up after a scan</div>';
   const r = await api.scanStart(scanRoot);
   $('#st-bar').classList.add('hidden');
-  if (r.cancelled) toast('Scan cancelled. Showing partial results');
-  if (r.busy) return toast('A scan is already running');
+  if (r.busy) return toast('A scan is already running', 'warn');
+  if (r.cancelled) toast('Scan cancelled. Showing partial results', 'off'); else play('done');
   $('#st-sub').textContent = `${mount} scanned: ${fmtBytes(r.size)} in ${r.files.toLocaleString()} files`;
   showDir(scanRoot);
   const files = await api.scanBigFiles();
@@ -172,9 +175,10 @@ async function startScan(mount) {
       <div class="actions"><span class="size">${fmtBytes(f.size)}</span><button class="icon-btn" data-reveal="${esc(f.path)}" title="Show in Explorer">${ICON.reveal}</button></div></div>`).join('')
     : '<div class="empty">No files over 50 MB</div>';
   bindRowButtons($('#st-files'));
+  reveal($('#st-files'));
 }
 
-async function showDir(dir) {
+async function showDir(dir, animate = true) {
   const d = await api.scanDir(dir);
   if (!d) { $('#st-list').innerHTML = '<div class="empty">Nothing to show for this folder. Try scanning again.</div>'; return; }
   current = d;
@@ -210,6 +214,7 @@ async function showDir(dir) {
     el.onkeydown = (e) => { if (e.key === 'Enter') showDir(el.dataset.open); };
   });
   bindRowButtons($('#st-list'));
+  if (animate) reveal($('#st-list'));
 }
 
 function bindRowButtons(root) {
@@ -218,8 +223,8 @@ function bindRowButtons(root) {
     e.stopPropagation();
     const p = b.dataset.trash;
     if (!(await confirmBox('Move to Recycle Bin?', `${p}\n\nYou can restore it from the Recycle Bin. The space is freed once you empty it.`, 'Move to Recycle Bin'))) return;
-    try { await api.fsTrash(p); removed.add(p); toast('Moved to Recycle Bin'); showDir(current.path); loadDisks(); }
-    catch (err) { toast(String(err.message).replace(/^.*Error: /, '')); }
+    try { await api.fsTrash(p); removed.add(p); toast('Moved to Recycle Bin', 'remove'); await leave(b.closest('.row-item')); showDir(current.path, false); loadDisks(); }
+    catch (err) { toast(String(err.message).replace(/^.*Error: /, ''), 'warn'); }
   }));
 }
 
@@ -229,7 +234,8 @@ const expanded = new Set();
 async function refreshProcs() {
   if (procBusy) return;
   procBusy = true;
-  try { procs = await api.procList(); renderProcs(); } finally { procBusy = false; }
+  const first = !procs.length;
+  try { procs = await api.procList(); renderProcs(); if (first) reveal($('#pr-list')); } finally { procBusy = false; }
 }
 function renderProcs() {
   const q = $('#pr-search').value.trim().toLowerCase();
@@ -268,7 +274,7 @@ function renderProcs() {
     const name = b.closest('.row-item').querySelector('.title').textContent.replace(/^[▸▾]/, '');
     if (!(await confirmBox(`End ${name}?`, pids.length > 1 ? `This closes all ${pids.length} of its processes. Any unsaved work in them is lost.` : 'Any unsaved work in it is lost.', 'End task'))) return;
     const r = await api.procKill(pids);
-    toast(r.failed.length ? `Could not end ${r.failed.length} of ${pids.length}: ${r.failed[0].error}` : `Ended ${name}`);
+    toast(r.failed.length ? `Could not end ${r.failed.length} of ${pids.length}: ${r.failed[0].error}` : `Ended ${name}`, r.failed.length ? 'warn' : 'remove');
     setTimeout(refreshProcs, 600);
   }));
 }
@@ -301,10 +307,10 @@ async function loadDefender() {
       <button class="btn ghost" data-settings="security">Open Windows Security</button><button class="btn" id="sec-quick">Quick scan</button>`;
     $('#sec-quick').onclick = async (e) => {
       const b = e.currentTarget;
-      if (!(await confirmBox('Run a quick scan?', 'Windows Defender checks the places threats usually hide. It takes a few minutes. If it finds a threat, Defender quarantines it, and you can restore it from Windows Security.', 'Start scan'))) return;
+      if (!(await confirmBox('Run a quick scan?', 'Windows Defender checks the places threats usually hide. It takes a few minutes. If it finds a threat, Defender quarantines it, and you can restore it from Windows Security.', 'Start scan', false))) return;
       b.disabled = true; b.innerHTML = '<span class="spin"></span>Scanning, a few minutes';
       const r = await api.secQuickScan();
-      toast(r.threatsFound ? 'Threats found. Windows Security is handling them' : r.ok ? 'Quick scan finished. Nothing found' : 'Scan could not run: ' + r.output);
+      toast(r.threatsFound ? 'Threats found. Windows Security is handling them' : r.ok ? 'Quick scan finished. Nothing found' : 'Scan could not run: ' + r.output, r.threatsFound ? 'alert' : r.ok ? 'done' : 'warn');
       loadDefender();
     };
   }
@@ -324,6 +330,8 @@ $('#sec-check').onclick = async (e) => {
   try {
     const r = await api.secCheck();
     renderFlagged(r.processes); renderStartup(r); renderSettings(r.settings);
+    for (const id of ['#sec-procs', '#sec-startup', '#sec-settings']) reveal($(id));
+    if (e.isTrusted) play([...r.processes.flagged, ...r.autostarts, ...r.settings].some((x) => x.level === 'high') ? 'alert' : 'done'); // silent for the check that runs by itself
   } catch (err) {
     for (const id of ['#sec-procs', '#sec-startup', '#sec-settings']) $(id).innerHTML = `<div class="empty">The check could not finish, so nothing here has been cleared. ${esc(err.message)}</div>`;
     for (const id of ['#sec-n-procs', '#sec-n-startup', '#sec-n-settings']) setCount(id, '?', 'warn');
@@ -361,16 +369,17 @@ function renderSettings(list) {
 function bindSecurityRows(el) {
   bindRowButtons(el);
   el.querySelectorAll('[data-scanfile]').forEach((btn) => (btn.onclick = async () => {
-    if (!(await confirmBox('Scan this file with Defender?', `${btn.dataset.scanfile}\n\nIf Defender finds a threat, it quarantines the file, and you can restore it from Windows Security.`, 'Scan'))) return;
+    if (!(await confirmBox('Scan this file with Defender?', `${btn.dataset.scanfile}\n\nIf Defender finds a threat, it quarantines the file, and you can restore it from Windows Security.`, 'Scan', false))) return;
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Scanning';
     const r = await api.secScanFile(btn.dataset.scanfile);
     btn.textContent = r.threatsFound ? 'Threat found' : r.ok ? 'No known threat' : 'Scan failed';
+    play(r.threatsFound ? 'alert' : r.ok ? 'done' : 'warn');
     if (r.threatsFound) { btn.classList.add('danger'); loadDefender(); }
   }));
   el.querySelectorAll('[data-kill]').forEach((btn) => (btn.onclick = async () => {
     if (!(await confirmBox('End this program?', 'Any unsaved work in it is lost.', 'End'))) return;
     const r = await api.procKill(btn.dataset.kill.split(','));
-    toast(r.failed.length ? r.failed[0].error : 'Ended');
+    toast(r.failed.length ? r.failed[0].error : 'Ended', r.failed.length ? 'warn' : 'remove');
   }));
 }
 
@@ -390,15 +399,18 @@ function renderWatch() {
     : `<div class="empty">${$('#w-on').checked ? 'Nothing suspicious since watching started.' : 'Live watch is off.'}</div>`;
   bindSecurityRows($('#w-list'));
 }
+let trapStep = null;
 function showWatchState(s) {
   if ($('#w-on').checked !== s.on) { $('#w-on').checked = s.on; renderWatch(); }
   const step = s.trap === 'running' && s.phase === 'closed' ? 'closed' : s.trap;
   if (TRAP[step]) $('#w-trap').textContent = TRAP[step];
+  if (step !== trapStep && (step === 'clean' || step === 'short')) play(step === 'clean' ? 'done' : 'warn'); // a catch already sounds its own alert
+  trapStep = step;
   $('#w-test').disabled = ['warming', 'running', 'closed'].includes(step);
 }
 $('#w-on').onchange = async (e) => { const s = await api.watchSet(e.currentTarget.checked); watchEvents = s.events; showWatchState(s); renderWatch(); };
 $('#w-test').onclick = async () => {
-  if (!(await confirmBox('Start the Task Manager test?', 'After about 20 seconds, Task Manager opens. Leave it open for 15 seconds, then close it. Results show about 30 seconds later.', 'Start'))) return;
+  if (!(await confirmBox('Start the Task Manager test?', 'After about 20 seconds, Task Manager opens. Leave it open for 15 seconds, then close it. Results show about 30 seconds later.', 'Start', false))) return;
   $('#w-test').disabled = true; $('#w-trap').textContent = TRAP.warming;
   const r = await api.watchTrap();
   if (r === 'opened') return;
@@ -406,7 +418,7 @@ $('#w-test').onclick = async () => {
   $('#w-trap').textContent = r === 'busy' ? 'Close Task Manager, wait 30 seconds, then try again.' : r === 'stopped' ? 'Live watch was turned off, so the test stopped.' : 'Task Manager could not be opened.';
 };
 api.onWatchState(showWatchState);
-api.onWatchEvent((e) => { watchEvents.unshift(e); renderWatch(); if (e.level === 'high' || e.level === 'medium') toast(`${RISK[e.level][0]}: ${e.title}`); });
+api.onWatchEvent((e) => { watchEvents.unshift(e); renderWatch(); reveal($('#w-list'), 1); if (e.level === 'high' || e.level === 'medium') toast(`${RISK[e.level][0]}: ${e.title}`, !document.hasFocus() ? null : e.level === 'high' ? 'alert' : 'warn'); }); // in the background, the Windows notification has its own sound
 api.watchSet(true).then((s) => { watchEvents = s.events; showWatchState(s); renderWatch(); });
 
 let programs = [];
@@ -424,10 +436,10 @@ function renderPrograms() {
       ${p.canUninstall ? `<button class="btn small ghost ${all ? 'hover-only' : ''}" data-uninstall="${esc(p.name)}">Uninstall</button>` : ''}</div></div>`).join('');
   el.querySelectorAll('[data-uninstall]').forEach((b) => (b.onclick = async () => {
     if (!(await confirmBox(`Uninstall ${b.dataset.uninstall}?`, 'Its own uninstaller opens next, and nothing is removed until you go through its steps.', 'Uninstall'))) return;
-    try { await api.secUninstall(b.dataset.uninstall); toast('Uninstaller opened'); } catch (err) { toast(String(err.message).replace(/^.*Error: /, '')); }
+    try { await api.secUninstall(b.dataset.uninstall); toast('Uninstaller opened'); } catch (err) { toast(String(err.message).replace(/^.*Error: /, ''), 'warn'); }
   }));
 }
-$('#sec-all').onchange = renderPrograms;
+$('#sec-all').onchange = () => { renderPrograms(); reveal($('#sec-programs')); };
 
 /* ---------- Live graphs ---------- */
 const HIST = 60;
@@ -435,9 +447,16 @@ const hist = { cpu: [], mem: [], rx: [], tx: [] };
 let liveNow = null, liveBusy = false;
 const push = (arr, v) => { arr.push(v); if (arr.length > HIST) arr.shift(); };
 const fmtRate = (b) => fmtBytes(b) + '/s';
+// Draws for about a third of a second after each new sample, then stops, so it costs next to nothing.
+function glide(draw) {
+  if (calm.matches || document.hidden) return draw(0);
+  const start = performance.now();
+  const step = (now) => { const p = Math.min(1, Math.max(0, now - start) / 350); draw((1 - p) ** 3); if (p < 1 && page === 'overview') requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 const cssVar = (el, name) => getComputedStyle(el).getPropertyValue(name).trim();
 
-function drawGraph(canvas, series, max) {
+function drawGraph(canvas, series, max, slide = 0) {
   const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w) return;
   canvas.width = w * dpr; canvas.height = h * dpr;
@@ -447,7 +466,7 @@ function drawGraph(canvas, series, max) {
   for (const y of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.moveTo(0, h * y); ctx.lineTo(w, h * y); ctx.stroke(); }
   for (const { data, color } of series) {
     if (data.length < 2) continue;
-    const x = (i) => (w * (i + HIST - data.length)) / (HIST - 1);
+    const x = (i) => (w * (i + slide + HIST - data.length)) / (HIST - 1);
     const y = (v) => h - 2 - (Math.min(v, max) / max) * (h - 4);
     ctx.beginPath();
     data.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
@@ -477,12 +496,12 @@ async function liveTick() {
     $('#foot-mem').style.width = (l.memUsed / l.memTotal) * 100 + '%';
     $('#foot-cpu-v').textContent = l.cpu.toFixed(0) + '%';
     $('#foot-mem-v').textContent = ((l.memUsed / l.memTotal) * 100).toFixed(0) + '%';
-    if (page === 'overview') {
+    if (page === 'overview') glide((slide) => {
       const b = document.body;
-      drawGraph($('#c-cpu'), [{ data: hist.cpu, color: cssVar(b, '--c-cpu') }], 100);
-      drawGraph($('#c-mem'), [{ data: hist.mem, color: cssVar(b, '--c-mem') }], 100);
-      drawGraph($('#c-net'), [{ data: hist.rx, color: cssVar(b, '--c-rx') }, { data: hist.tx, color: cssVar(b, '--c-tx') }], Math.max(64 * 1024, ...hist.rx, ...hist.tx) * 1.15);
-    }
+      drawGraph($('#c-cpu'), [{ data: hist.cpu, color: cssVar(b, '--c-cpu') }], 100, slide);
+      drawGraph($('#c-mem'), [{ data: hist.mem, color: cssVar(b, '--c-mem') }], 100, slide);
+      drawGraph($('#c-net'), [{ data: hist.rx, color: cssVar(b, '--c-rx') }, { data: hist.tx, color: cssVar(b, '--c-tx') }], Math.max(64 * 1024, ...hist.rx, ...hist.tx) * 1.15, slide);
+    });
     if (page === 'system' && hwInfo) renderSystem();
   } catch { /* a missed sample is fine */ } finally { liveBusy = false; }
 }

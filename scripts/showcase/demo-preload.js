@@ -120,7 +120,7 @@ const api = {
     ['Spotify', 'Spotify AB', '1.2.80'], ['Steam', 'Valve Corporation', '2.10'], ['Visual Studio Code', 'Microsoft Corporation', '1.107'], ['VLC media player', 'VideoLAN', '3.0.22'],
   ].map(([name, publisher, version, flag]) => ({ name, publisher, version, flag: flag || null, canUninstall: true, sizeKB: 180000 })),
   secUninstall: async () => true,
-  watchSet: async (on) => ({ on, phase: 'ready', checked: 0, trap: null, events: [] }), watchTrap: async () => 'opened', onWatchState: () => {}, onWatchEvent: () => {},
+  watchSet: async (on) => ({ on, phase: 'ready', checked: 41, trap: 'caught', events: [{ time: new Date(2026, 0, 1, 10, 30), kind: 'hide', title: 'sys-helper.exe', level: 'high', reasons: ['Closed itself when Task Manager opened and came back after it closed'], path: 'C:\\Users\\alex\\AppData\\Roaming\\SysHelper\\sys-helper.exe', pids: [7344] }] }), watchTrap: async () => 'opened', onWatchState: () => {}, onWatchEvent: () => {},
   openSettings: async () => {},
   onScanProgress: (fn) => { onProgress = fn; },
 };

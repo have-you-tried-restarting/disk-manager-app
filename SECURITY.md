@@ -23,7 +23,7 @@ It runs with your normal user rights, never as administrator, and makes no inter
 | Windows Defender | Asked for its status, and to scan when you click a scan button. |
 | PowerShell | Used to read the details above. Names and paths are passed as data, never as part of a command. |
 
-Results stay in memory and are gone when you close the app.
+Results stay in memory and are gone when you close the app. The only thing it remembers is whether sound is on.
 
 ## Things worth reporting
 
