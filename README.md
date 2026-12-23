@@ -88,7 +88,7 @@ GPU load, video memory, temperature, power against its limit, fan, clocks and pe
 <td>
 
 ### Security
-Windows Defender status with a one-click quick scan. Flags running programs that are unsigned or running from odd places like Downloads, installed programs known to be unwanted (driver updaters, "PC optimizers", toolbars), and lists everything that starts with Windows.
+Windows Defender status with a one-click quick scan. Scores running programs, startup items, scheduled tasks and services, and says why: fake Windows names, tampered or missing signatures, hidden or encoded commands, download-and-run tricks, crypto miners. Finds programs hidden from the Windows program list. **Live watch** checks new programs and startup items while the app is open, and the **Task Manager test** catches programs that quit when Task Manager opens and sneak back after. Also checks settings malware changes, and flags installed programs known to be unwanted (driver updaters, "PC optimizers", toolbars).
 
 </td>
 <td width="50%"><img src="docs/screens/security.png" alt="Security page with Defender protected and an unsigned program from Downloads flagged"></td>
@@ -107,7 +107,7 @@ Windows Defender status with a one-click quick scan. Flags running programs that
 | 🙈 **Serials stay hidden** | Serial numbers, IP and MAC addresses are hidden unless you turn them on, and never copied. |
 | 👤 **No admin rights** | Runs as a normal app. Virus scans are done by Windows Defender itself. |
 
-The "possibly unwanted" and "worth a look" flags are hints based on names, signatures and folders. They aren't a virus scan, so use the Defender buttons for that.
+The "possibly unwanted" and "worth a look" flags are hints based on names, signatures, folders and commands. They can be wrong both ways, only cover the times you check or have the app open (a program that runs for under 3 seconds can slip past Live watch), and can't see malware hidden deep inside Windows itself. They don't replace an antivirus, so keep Defender (or another one) on and use the scan buttons.
 
 ## FAQ
 

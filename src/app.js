@@ -279,7 +279,7 @@ document.querySelectorAll('#pr-head [data-sort]').forEach((s) => (s.onclick = ()
 }));
 
 /* ---------- Security ---------- */
-function initSecurity() { loadDefender(); loadPrograms(); loadStartup(); $('#sec-check').click(); }
+function initSecurity() { loadDefender(); loadPrograms(); $('#sec-check').click(); }
 document.querySelectorAll('#sec-tabs button').forEach((b) => (b.onclick = () => {
   document.querySelectorAll('#sec-tabs button').forEach((x) => x.classList.toggle('active', x === b));
   document.querySelectorAll('.sec-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== b.dataset.pane));
@@ -311,27 +311,60 @@ async function loadDefender() {
   el.querySelectorAll('[data-settings]').forEach((b) => (b.onclick = () => api.openSettings(b.dataset.settings)));
 }
 
+const RISK = { high: ['High risk', 'bad'], medium: ['Suspicious', 'warn'], low: ['Worth a look', 'info'], info: ['New', ''] };
+const riskTag = (l) => (l ? `<span class="tag ${RISK[l][1]}">${RISK[l][0]}</span>` : '');
+const riskCount = (id, flagged, none) => setCount(id, flagged.length ? `${flagged.length} flagged` : none, flagged.some((f) => f.level === 'high') ? 'bad' : flagged.length ? 'warn' : '');
+const fileButtons = (p) => (p ? `<button class="icon-btn" data-reveal="${esc(p)}" title="Show in Explorer">${ICON.reveal}</button>
+      <button class="btn small ghost" data-scanfile="${esc(p)}">Scan with Defender</button>` : '');
+
 $('#sec-check').onclick = async (e) => {
   const b = e.currentTarget;
   b.disabled = true; b.innerHTML = '<span class="spin"></span>Checking';
-  $('#sec-procs').innerHTML = '<div class="empty"><span class="spin"></span>Checking running programs. This takes about 10 seconds.</div>';
-  if (!procs.length) procs = await api.procList();
-  const list = await api.secSuspicious();
-  b.disabled = false; b.textContent = 'Check again';
+  $('#sec-procs').innerHTML = '<div class="empty"><span class="spin"></span>Checking programs, startup items and settings. This takes about 10 seconds.</div>';
+  try {
+    const r = await api.secCheck();
+    renderFlagged(r.processes); renderStartup(r); renderSettings(r.settings);
+  } catch (err) {
+    for (const id of ['#sec-procs', '#sec-startup', '#sec-settings']) $(id).innerHTML = `<div class="empty">The check could not finish, so nothing here has been cleared. ${esc(err.message)}</div>`;
+    for (const id of ['#sec-n-procs', '#sec-n-startup', '#sec-n-settings']) setCount(id, '?', 'warn');
+  } finally { b.disabled = false; b.textContent = 'Check again'; }
+};
+
+const reasonLines = (s) => s.reasons.map((x) => `<div class="sub">${esc(x)}</div>`).join('');
+function renderFlagged({ flagged, checked, hidden }) {
   const el = $('#sec-procs');
-  setCount('#sec-n-procs', list.length, list.length ? 'warn' : 'ok');
-  if (!list.length) { el.innerHTML = `<div class="empty">Nothing unusual. Every running program is signed or installed in a normal place.</div>`; return; }
-  el.innerHTML = list.map((s) => `<div class="row-item"><div><div class="title">${esc(s.name)}<span class="tag warn">${esc(s.status)}</span></div>
-      <div class="sub">${esc(s.reason)} · ${esc(s.path)}</div></div>
-      <div class="actions"><button class="icon-btn" data-reveal="${esc(s.path)}" title="Show in Explorer">${ICON.reveal}</button>
-      <button class="btn small ghost" data-scanfile="${esc(s.path)}">Scan with Defender</button>
+  riskCount('#sec-n-procs', flagged, 'none flagged');
+  el.innerHTML = `<div class="summary">${flagged.length ? '' : 'Nothing suspicious found. '}${checked} running programs checked.${hidden ? ` ${hidden} more have no readable file, so they could not be checked.` : ''}</div>`
+    + flagged.map((s) => `<div class="row-item"><div><div class="title">${esc(s.name)}${riskTag(s.level)}</div>
+      ${reasonLines(s)}<div class="sub" title="${esc(s.cmd)}">${esc(s.path)}</div></div>
+      <div class="actions">${fileButtons(s.path)}
       <button class="btn small ghost" data-kill="${s.pids.join(',')}">End</button></div></div>`).join('');
+  bindSecurityRows(el);
+}
+
+function renderStartup({ autostarts, tasks, services }) {
+  const el = $('#sec-startup'), flagged = autostarts.filter((a) => a.level);
+  const WHERE = { task: 'Scheduled task', service: 'Service', screensaver: 'Screen saver', component: 'Component' };
+  riskCount('#sec-n-startup', flagged, autostarts.length);
+  el.innerHTML = `<div class="summary">${tasks} scheduled tasks and ${services} services also checked.</div>` + autostarts.map((s) => `<div class="row-item"><div><div class="title">${esc(s.name)}${riskTag(s.level)}</div>
+      ${s.level ? reasonLines(s) : ''}<div class="sub" title="${esc(s.command)}">${esc(s.command)}</div></div>
+      <div class="actions">${s.level ? fileButtons(s.exe) : ''}<span class="tag">${WHERE[s.kind] || (/^HKLM|^HKU\\S-1-5-18|common/i.test(s.location) ? 'All users' : 'You')}</span></div></div>`).join('');
+  bindSecurityRows(el);
+}
+
+function renderSettings(list) {
+  riskCount('#sec-n-settings', list, 'OK');
+  $('#sec-settings').innerHTML = list.length ? list.map((s) => `<div class="row-item"><div><div class="title">${esc(s.title)}${riskTag(s.level)}</div><div class="sub">${esc(s.detail)}</div></div></div>`).join('')
+    : '<div class="empty">No tampering found in sign-in programs, the hosts file, Run box history, or the protection settings this app can read.</div>';
+}
+
+function bindSecurityRows(el) {
   bindRowButtons(el);
   el.querySelectorAll('[data-scanfile]').forEach((btn) => (btn.onclick = async () => {
     if (!(await confirmBox('Scan this file with Defender?', `${btn.dataset.scanfile}\n\nIf Defender finds a threat, it quarantines the file, and you can restore it from Windows Security.`, 'Scan'))) return;
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Scanning';
     const r = await api.secScanFile(btn.dataset.scanfile);
-    btn.textContent = r.threatsFound ? 'Threat found' : r.ok ? 'Clean' : 'Scan failed';
+    btn.textContent = r.threatsFound ? 'Threat found' : r.ok ? 'No known threat' : 'Scan failed';
     if (r.threatsFound) { btn.classList.add('danger'); loadDefender(); }
   }));
   el.querySelectorAll('[data-kill]').forEach((btn) => (btn.onclick = async () => {
@@ -339,7 +372,42 @@ $('#sec-check').onclick = async (e) => {
     const r = await api.procKill(btn.dataset.kill.split(','));
     toast(r.failed.length ? r.failed[0].error : 'Ended');
   }));
+}
+
+/* Live watch */
+let watchEvents = [];
+const TRAP = {
+  warming: 'Learning what is normal first. This takes about 20 seconds.', running: 'Task Manager is open. Leave it open for 15 seconds, then close it.',
+  closed: 'Task Manager is closed. Waiting 30 seconds to see what comes back.', short: 'Task Manager was not open long enough. Try again and leave it open for 15 seconds.',
+  caught: 'Something reacted to Task Manager. See the list below.', clean: 'Nothing hid from Task Manager this time.',
 };
+function renderWatch() {
+  const alerts = watchEvents.filter((e) => e.level !== 'info');
+  if ($('#w-on').checked) riskCount('#sec-n-watch', alerts, 'on'); else setCount('#sec-n-watch', 'off');
+  $('#w-list').innerHTML = watchEvents.length ? watchEvents.map((e) => `<div class="row-item"><div><div class="title">${esc(e.title)}${riskTag(e.level)}</div>
+      ${reasonLines(e)}<div class="sub" title="${esc(e.cmd)}">${new Date(e.time).toLocaleTimeString()}${e.path ? ' · ' + esc(e.path) : ''}</div></div>
+      <div class="actions">${fileButtons(e.path)}${(e.pids || []).length ? `<button class="btn small ghost" data-kill="${e.pids.join(',')}">End</button>` : ''}</div></div>`).join('')
+    : `<div class="empty">${$('#w-on').checked ? 'Nothing suspicious since watching started.' : 'Live watch is off.'}</div>`;
+  bindSecurityRows($('#w-list'));
+}
+function showWatchState(s) {
+  if ($('#w-on').checked !== s.on) { $('#w-on').checked = s.on; renderWatch(); }
+  const step = s.trap === 'running' && s.phase === 'closed' ? 'closed' : s.trap;
+  if (TRAP[step]) $('#w-trap').textContent = TRAP[step];
+  $('#w-test').disabled = ['warming', 'running', 'closed'].includes(step);
+}
+$('#w-on').onchange = async (e) => { const s = await api.watchSet(e.currentTarget.checked); watchEvents = s.events; showWatchState(s); renderWatch(); };
+$('#w-test').onclick = async () => {
+  if (!(await confirmBox('Start the Task Manager test?', 'After about 20 seconds, Task Manager opens. Leave it open for 15 seconds, then close it. Results show about 30 seconds later.', 'Start'))) return;
+  $('#w-test').disabled = true; $('#w-trap').textContent = TRAP.warming;
+  const r = await api.watchTrap();
+  if (r === 'opened') return;
+  $('#w-test').disabled = false;
+  $('#w-trap').textContent = r === 'busy' ? 'Close Task Manager, wait 30 seconds, then try again.' : r === 'stopped' ? 'Live watch was turned off, so the test stopped.' : 'Task Manager could not be opened.';
+};
+api.onWatchState(showWatchState);
+api.onWatchEvent((e) => { watchEvents.unshift(e); renderWatch(); if (e.level === 'high' || e.level === 'medium') toast(`${RISK[e.level][0]}: ${e.title}`); });
+api.watchSet(true).then((s) => { watchEvents = s.events; showWatchState(s); renderWatch(); });
 
 let programs = [];
 async function loadPrograms() { programs = await api.secPrograms(); renderPrograms(); }
@@ -360,14 +428,6 @@ function renderPrograms() {
   }));
 }
 $('#sec-all').onchange = renderPrograms;
-
-async function loadStartup() {
-  const items = await api.secStartup();
-  setCount('#sec-n-startup', items.length);
-  $('#sec-startup').innerHTML = items.length ? items.map((s) => `<div class="row-item"><div><div class="title">${esc(s.name)}</div><div class="sub" title="${esc(s.command)}">${esc(s.command)}</div></div>
-    <span class="tag">${/^HKLM|^HKU\\S-1-5-18|common/i.test(s.location) ? 'All users' : 'You'}</span></div>`).join('')
-    : '<div class="empty">Nothing starts with Windows</div>';
-}
 
 /* ---------- Live graphs ---------- */
 const HIST = 60;

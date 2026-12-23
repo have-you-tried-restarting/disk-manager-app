@@ -87,15 +87,17 @@
     </section>
 
     <section class="page" id="security">
-      <header><h1>Security</h1><p>Antivirus status, programs worth a second look, and what starts with Windows</p></header>
+      <header><h1>Security</h1><p>Antivirus status, risky programs, what starts with Windows, and settings malware likes to change</p></header>
       <div class="card status" id="sec-defender"><div class="empty">Checking Windows Security…</div></div>
       <div class="tabs" id="sec-tabs" style="margin-top:20px">
-        <button data-pane="procs" class="active">Running programs <span class="tag" id="sec-n-procs">–</span></button>
-        <button data-pane="programs">Installed programs <span class="tag" id="sec-n-programs">–</span></button>
+        <button data-pane="procs" class="active">Running <span class="tag" id="sec-n-procs">–</span></button>
+        <button data-pane="programs">Installed <span class="tag" id="sec-n-programs">–</span></button>
         <button data-pane="startup">Starts with Windows <span class="tag" id="sec-n-startup">–</span></button>
+        <button data-pane="settings">Windows settings <span class="tag" id="sec-n-settings">–</span></button>
+        <button data-pane="watch">Live watch <span class="tag" id="sec-n-watch">–</span></button>
       </div>
       <div class="sec-pane" data-pane="procs">
-        <div class="pane-bar"><span class="muted">Checks the signature and folder of every running program outside Windows and Program Files.</span><span class="spacer"></span><button class="btn small" id="sec-check">Check now</button></div>
+        <div class="pane-bar"><span class="muted">Checks each running program's signature, folder, name, and what it was told to do. A flag is a hint, not proof.</span><span class="spacer"></span><button class="btn small" id="sec-check">Check now</button></div>
         <div class="card list" id="sec-procs"><div class="empty">Not checked yet</div></div>
       </div>
       <div class="sec-pane hidden" data-pane="programs">
@@ -103,8 +105,17 @@
         <div class="card list" id="sec-programs"><div class="empty">Loading…</div></div>
       </div>
       <div class="sec-pane hidden" data-pane="startup">
-        <div class="pane-bar"><span class="muted">These open automatically when you sign in. Fewer means a faster start.</span><span class="spacer"></span><button class="btn small ghost" data-settings="startup">Manage in Settings</button></div>
+        <div class="pane-bar"><span class="muted">These open when you sign in. Scheduled tasks and services are checked too, and shown only if something looks off.</span><span class="spacer"></span><button class="btn small ghost" data-settings="startup">Manage in Settings</button></div>
         <div class="card list" id="sec-startup"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="sec-pane hidden" data-pane="settings">
+        <div class="pane-bar"><span class="muted">Settings malware changes to hide, survive a restart, or switch off protection.</span></div>
+        <div class="card list" id="sec-settings"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="sec-pane hidden" data-pane="watch">
+        <div class="pane-bar"><span class="muted">Checks new programs, startup items and settings as they appear, while this app is open.</span><span class="spacer"></span><label class="toggle"><input type="checkbox" id="w-on" checked> Watch</label></div>
+        <div class="card status" style="margin-bottom:16px"><div class="info"><b>Task Manager test</b><div class="muted" id="w-trap" role="status">Some hidden programs quit when you open Task Manager and return when you close it. This opens Task Manager and catches them doing it.</div></div><button class="btn" id="w-test">Start test</button></div>
+        <div class="card list" id="w-list"></div>
       </div>
     </section>
   </main>
@@ -114,8 +125,8 @@
     <div class="p-head"><span class="badge ok"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><h3>Your privacy and safety</h3><div class="muted">What this app does, and what it never does</div></div></div>
     <ul class="promises">
       <li><b>Nothing leaves your PC.</b> The app makes no internet connections. No accounts, no ads, no analytics, no tracking.</li>
-      <li><b>Nothing is saved.</b> Scan results, process lists and hardware details are kept in memory only and are gone when you close the app.</li>
-      <li><b>Nothing extra is installed.</b> No drivers, services, browser add-ons or background tasks, and it does not start with Windows.</li>
+      <li><b>Nothing is saved.</b> Scan results, process lists, startup commands, Run box history and hardware details are kept in memory only and are gone when you close the app.</li>
+      <li><b>Nothing extra is installed.</b> No drivers, services, browser add-ons or background tasks, and it does not start with Windows. Live watch only runs while the app is open.</li>
       <li><b>Nothing is deleted without you.</b> Every delete, cleanup, uninstall or "End task" asks first. Folders go to the Recycle Bin, so you can restore them.</li>
       <li><b>Windows is protected.</b> Windows, Program Files and your main profile folders cannot be deleted from here, even by accident.</li>
       <li><b>Serials stay hidden.</b> Serial numbers, IP and MAC addresses are hidden unless you turn them on, and "Copy specs" never includes them.</li>

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, clipboard, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, screen, Notification } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs/promises');
@@ -7,6 +7,7 @@ const { Scanner } = require('./lib/scan');
 const { isProtected } = require('./lib/guard');
 const sec = require('./lib/security');
 const hw = require('./lib/hardware');
+const { Watcher } = require('./lib/watch');
 
 let win;
 const scanner = new Scanner();
@@ -27,7 +28,7 @@ function createWindow() {
 app.setAppUserModelId('com.diskmanager.app');
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
-app.on('will-quit', () => hw.stopCounters());
+app.on('will-quit', () => { hw.stopCounters(); watcher.stop(); });
 
 const handle = (name, fn) => ipcMain.handle(name, (_e, ...args) => fn(...args));
 
@@ -52,11 +53,9 @@ handle('clip:write', (text) => clipboard.writeText(String(text)));
 handle('app:info', () => ({ version: app.getVersion(), electron: process.versions.electron }));
 
 // Processes
-let lastProcs = [];
 handle('proc:list', async () => {
   const p = await si.processes();
-  lastProcs = p.list.filter((x) => x.pid > 4);
-  return lastProcs.map(({ pid, name, cpu, memRss, path: exe, started, user }) => ({ pid, name, cpu, mem: memRss * 1024, path: exe, started, user }));
+  return p.list.filter((x) => x.pid > 4).map(({ pid, name, cpu, memRss, path: exe, started, user }) => ({ pid, name, cpu, mem: memRss * 1024, path: exe, started, user }));
 });
 handle('proc:kill', (pids) => {
   const failed = [];
@@ -100,10 +99,33 @@ handle('clean:recycle', () => sec.emptyRecycleBin());
 handle('sec:defender', sec.defenderStatus);
 handle('sec:quickScan', sec.quickScan);
 handle('sec:scanFile', (p) => sec.scanFile(String(p)));
-handle('sec:startup', sec.startupApps);
 handle('sec:programs', sec.installedPrograms);
 handle('sec:uninstall', (name) => sec.uninstall(String(name)));
-handle('sec:suspicious', async () => sec.suspiciousProcesses(lastProcs.length ? lastProcs : (await si.processes()).list, process.execPath));
+handle('sec:check', () => sec.securityCheck(process.execPath));
+const send = (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); };
+const watcher = new Watcher({
+  selfExe: process.execPath,
+  onState: (s) => send('watch:state', s),
+  onEvent: (e) => {
+    send('watch:event', e);
+    if (!['high', 'medium'].includes(e.level) || (win && !win.isDestroyed() && win.isFocused())) return; // the app shows it itself when it is in front
+    const n = new Notification({ title: e.level === 'high' ? 'High risk activity' : 'Suspicious activity', body: `${e.title}: ${e.reasons[0]}` });
+    n.on('click', () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); } });
+    n.show();
+  },
+});
+handle('watch:set', (on) => { if (on) watcher.start(); else watcher.stop(); return { ...watcher.state, events: watcher.events }; });
+// Task Manager test: opens the real Task Manager once enough "before" samples are in. The watcher judges what happens next.
+handle('watch:trap', async () => {
+  watcher.start();
+  if (['open', 'closed'].includes(watcher.tracker.phase)) return 'busy';
+  watcher.trap = 'warming';
+  while (watcher.tracker && watcher.tracker.phase === 'warming') await new Promise((r) => setTimeout(r, 500));
+  if (!watcher.tracker) return 'stopped';
+  const err = await shell.openPath(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'Taskmgr.exe'));
+  watcher.trap = err ? null : 'running';
+  return err ? 'failed' : 'opened';
+});
 handle('open:settings', (page) => {
   const allowed = { startup: 'ms-settings:startupapps', apps: 'ms-settings:appsfeatures', security: 'windowsdefender:', storage: 'ms-settings:storagesense' };
   if (allowed[page]) shell.openExternal(allowed[page]);

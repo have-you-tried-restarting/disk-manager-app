@@ -106,18 +106,21 @@ const api = {
   cleanSizes: async () => ({ temp: 4.2 * GB, recycleBin: 6.4 * GB }), cleanTemp: async () => ({ removed: 0, skipped: 0 }), cleanRecycle: async () => {},
   secDefender: async () => ({ available: true, enabled: true, realtime: true, sigAge: 0, sigUpdated: new Date(now - 2 * 3600000).toISOString(), lastQuick: new Date(now - 26 * 3600000).toISOString(), threats: [] }),
   secQuickScan: async () => ({ ok: true, threatsFound: false }), secScanFile: async () => ({ ok: true, threatsFound: false }),
-  secStartup: async () => [
+  secCheck: async () => ({
+    processes: { checked: 277, hidden: 3, flagged: [{ path: 'C:\\Users\\alex\\Downloads\\free-fps-booster.exe', name: 'free-fps-booster.exe', cmd: 'free-fps-booster.exe', level: 'medium', reasons: ['Unsigned program in a temporary or download folder'], pids: [9120] }] },
+    tasks: 84, services: 290, settings: [], autostarts: [
     ['Discord', 'C:\\Users\\alex\\AppData\\Local\\Discord\\Update.exe --processStart Discord.exe', 'HKU\\...\\Run'], ['Steam', '"C:\\Program Files (x86)\\Steam\\steam.exe" -silent', 'HKU\\...\\Run'],
     ['Spotify', 'C:\\Users\\alex\\AppData\\Roaming\\Spotify\\Spotify.exe --autostart', 'HKU\\...\\Run'], ['OneDrive', '"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe" /background', 'HKU\\...\\Run'],
     ['NVIDIA Overlay', '"C:\\Program Files\\NVIDIA Corporation\\NVIDIA app\\CEF\\NVIDIA Overlay.exe"', 'HKLM\\...\\Run'], ['SecurityHealth', '%windir%\\system32\\SecurityHealthSystray.exe', 'HKLM\\...\\Run'],
-  ].map(([name, command, location]) => ({ name, command, location })),
+  ].map(([name, command, location]) => ({ kind: 'startup', name, command, location, level: null, reasons: [] })),
+  }),
   secPrograms: async () => [
     ['PC Speed Optimizer Pro', 'Example Utilities', '3.2', 'System "optimizer": usually unnecessary and often pushy'], ['Browser Search Helper', 'Example Toolbar Co.', '1.0', 'Browser add-on that can change your search or homepage'],
     ['7-Zip 25.01', 'Igor Pavlov', '25.01'], ['Blender', 'Blender Foundation', '5.0'], ['Discord', 'Discord Inc.', '1.0.9200'], ['Google Chrome', 'Google LLC', '143.0'], ['OBS Studio', 'OBS Project', '32.0'],
     ['Spotify', 'Spotify AB', '1.2.80'], ['Steam', 'Valve Corporation', '2.10'], ['Visual Studio Code', 'Microsoft Corporation', '1.107'], ['VLC media player', 'VideoLAN', '3.0.22'],
   ].map(([name, publisher, version, flag]) => ({ name, publisher, version, flag: flag || null, canUninstall: true, sizeKB: 180000 })),
   secUninstall: async () => true,
-  secSuspicious: async () => [{ path: 'C:\\Users\\alex\\Downloads\\free-fps-booster.exe', name: 'free-fps-booster.exe', signer: null, status: 'NotSigned', reason: 'Unsigned program running from a temporary or download folder', pids: [9120] }],
+  watchSet: async (on) => ({ on, phase: 'ready', checked: 0, trap: null, events: [] }), watchTrap: async () => 'opened', onWatchState: () => {}, onWatchEvent: () => {},
   openSettings: async () => {},
   onScanProgress: (fn) => { onProgress = fn; },
 };
