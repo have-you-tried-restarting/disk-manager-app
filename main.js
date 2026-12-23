@@ -3,7 +3,7 @@ const path = require('path');
 const os = require('os');
 const fs = require('fs/promises');
 const si = require('systeminformation');
-const { Scanner } = require('./lib/scan');
+const { Scanner, driveItems } = require('./lib/scan');
 const { isProtected } = require('./lib/guard');
 const sec = require('./lib/security');
 const hw = require('./lib/hardware');
@@ -22,6 +22,7 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
+  win.on('focus', () => win.flashFrame(false));
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
@@ -68,8 +69,14 @@ handle('proc:kill', (pids) => {
 // Storage
 handle('scan:start', async (root) => {
   if (scanning) return { busy: true };
-  scanning = scanner.scan(root, (p) => win && win.webContents.send('scan:progress', p));
-  try { return await scanning; } finally { scanning = null; }
+  let total; // undefined until Windows has answered, null if this drive can't say
+  driveItems(root).catch(() => null).then((n) => { total = n; });
+  scanning = scanner.scan(root, (p) => {
+    const done = total === undefined ? 0 : Math.min(0.99, total ? p.items / total : p.done);
+    send('scan:progress', { ...p, done, counted: !!total });
+    if (win && !win.isDestroyed()) win.setProgressBar(done);
+  });
+  try { return await scanning; } finally { scanning = null; if (win && !win.isDestroyed()) win.setProgressBar(-1); }
 });
 handle('scan:cancel', () => scanner.cancel());
 handle('scan:dir', (dir) => scanner.get(dir));
@@ -78,6 +85,7 @@ handle('fs:reveal', (p) => shell.showItemInFolder(p));
 handle('fs:trash', async (p) => {
   if (isProtected(p)) throw new Error('This folder is protected because Windows or your profile needs it.');
   await shell.trashItem(p);
+  scanner.forget(p);
   return true;
 });
 handle('clean:sizes', async () => {
@@ -103,9 +111,14 @@ handle('sec:programs', sec.installedPrograms);
 handle('sec:uninstall', (name) => sec.uninstall(String(name)));
 handle('sec:check', () => sec.securityCheck(process.execPath));
 const send = (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); };
+let lastTrap = null;
 const watcher = new Watcher({
   selfExe: process.execPath,
-  onState: (s) => send('watch:state', s),
+  onState: (s) => {
+    send('watch:state', s);
+    if (s.trap !== lastTrap && ['close', 'clean', 'caught', 'short'].includes(s.trap) && win && !win.isDestroyed() && !win.isFocused()) win.flashFrame(true); // Task Manager covers the app
+    lastTrap = s.trap;
+  },
   onEvent: (e) => {
     send('watch:event', e);
     if (!['high', 'medium'].includes(e.level) || (win && !win.isDestroyed() && win.isFocused())) return; // the app shows it itself when it is in front
@@ -116,14 +129,16 @@ const watcher = new Watcher({
 });
 handle('watch:set', (on) => { if (on) watcher.start(); else watcher.stop(); return { ...watcher.state, events: watcher.events }; });
 // Task Manager test: opens the real Task Manager once enough "before" samples are in. The watcher judges what happens next.
-handle('watch:trap', async () => {
+handle('watch:trap', async (on) => {
+  if (!on) { watcher.trap = null; return 'stopped'; }
   watcher.start();
   if (['open', 'closed'].includes(watcher.tracker.phase)) return 'busy';
   watcher.trap = 'warming';
-  while (watcher.tracker && watcher.tracker.phase === 'warming') await new Promise((r) => setTimeout(r, 500));
-  if (!watcher.tracker) return 'stopped';
+  while (watcher.trap && watcher.tracker && watcher.tracker.phase === 'warming') await new Promise((r) => setTimeout(r, 500));
+  if (!watcher.tracker || !watcher.trap) return 'stopped';
   const err = await shell.openPath(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'Taskmgr.exe'));
-  watcher.trap = err ? null : 'running';
+  watcher.opened = Date.now();
+  watcher.trap = err ? null : 'opening';
   return err ? 'failed' : 'opened';
 });
 handle('open:settings', (page) => {

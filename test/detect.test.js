@@ -98,3 +98,34 @@ test('programs that hide from Task Manager are caught', () => {
   assert.deepEqual(r.findings.map((f) => [f.name, f.level]), [['quits.exe', 'high'], ['quiet.exe', 'low']]);
   assert.equal(visit(['quits.exe'], (n, phase) => (phase === 'open' ? null : 50), 2).tooShort, true);
 });
+
+test('the Task Manager test asks the user to close it only when Windows refuses', (t) => {
+  const { Watcher } = require('../lib/watch');
+  const run = (kill) => {
+    t.mock.method(process, 'kill', kill);
+    const w = new Watcher({ onState() {}, onEvent() {} }), seen = [];
+    Object.assign(w, { tracker: new HideTracker(), trap: 'opening', opened: 0 });
+    const step = (at, open) => {
+      const rows = [{ pid: 5, name: 'normal.exe', cpu: 0 }, ...(open ? [{ pid: 9, name: 'Taskmgr.exe', cpu: 0 }] : [])];
+      if (!w.tracker.sample(at, rows)) w.stepTrap(at, rows);
+      if (seen.at(-1) !== w.trap) seen.push(w.trap);
+    };
+    for (let i = 0; i < 6; i++) step(i * 3000, false);
+    for (let i = 6; i < 14; i++) step(i * 3000, true);
+    step(42000, false);
+    const { left, total } = w.tracker.clock(52000);
+    assert.deepEqual([left, total], [20000, 30000]);
+    t.mock.restoreAll();
+    return seen.join();
+  };
+  assert.equal(run(() => { throw new Error('EPERM'); }), 'opening,open,close,closed');
+  assert.equal(run(() => true), 'opening,open,closed');
+});
+
+test('the Task Manager test gives up when Task Manager never opens', () => {
+  const { Watcher } = require('../lib/watch');
+  const w = new Watcher({ onState() {}, onEvent() {} });
+  Object.assign(w, { tracker: new HideTracker(), trap: 'opening', opened: 1000 });
+  w.stepTrap(15000, []); assert.equal(w.trap, 'opening');
+  w.stepTrap(22000, []); assert.equal(w.trap, 'failed');
+});

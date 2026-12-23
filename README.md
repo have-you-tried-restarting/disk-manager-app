@@ -52,7 +52,7 @@ Live CPU, memory and network graphs, a card for every drive showing how full it 
 <td>
 
 ### Storage
-Scan a drive and click into folders, biggest first. Common folders come with a plain-English note and a label: **Safe to clean**, **Careful** or **Leave alone**. Your largest files are listed alongside, and anything you remove goes to the Recycle Bin.
+Scan a drive and click into folders, biggest first. Common folders come with a plain-English note and a label: **Safe to clean**, **Careful** or **Leave alone**. Sort by name, files or size, and search inside a folder. Your largest files are listed alongside, and anything you remove goes to the Recycle Bin. A progress bar shows how far the scan is and about how long is left.
 
 </td>
 <td width="50%"><img src="docs/screens/storage.png" alt="Storage page drilling into a user folder, with folder sizes, notes and a largest files list"></td>
@@ -62,7 +62,7 @@ Scan a drive and click into folders, biggest first. Common folders come with a p
 <td>
 
 ### Processes
-Everything that's running, grouped by app, with CPU and memory use. Search, sort, expand an app to see each process, and end tasks.
+Everything that's running, grouped by app, with CPU and memory use. Search, sort, expand an app to see each process, and end tasks. Rows stay still while you point at them, so you don't end the wrong one.
 
 </td>
 </tr>
@@ -88,7 +88,7 @@ GPU load, video memory, temperature, power against its limit, fan, clocks and pe
 <td>
 
 ### Security
-Windows Defender status with a one-click quick scan. Scores running programs, startup items, scheduled tasks and services, and says why: fake Windows names, tampered or missing signatures, hidden or encoded commands, download-and-run tricks, crypto miners. Finds programs hidden from the Windows program list. **Live watch** checks new programs and startup items while the app is open, and the **Task Manager test** catches programs that quit when Task Manager opens and sneak back after. Also checks settings malware changes, and flags installed programs known to be unwanted (driver updaters, "PC optimizers", toolbars).
+Windows Defender status with a one-click quick scan. Scores running programs, startup items, scheduled tasks and services, and says why: fake Windows names, tampered or missing signatures, hidden or encoded commands, download-and-run tricks, crypto miners. Finds programs hidden from the Windows program list. **Live watch** checks new programs and startup items while the app is open, and the **Task Manager test** catches programs that quit when Task Manager opens and sneak back after. Also checks settings malware changes, and flags installed programs known to be unwanted (driver updaters, "PC optimizers", toolbars). Search and sort everything that is installed, and uninstall from there.
 
 </td>
 <td width="50%"><img src="docs/screens/security.png" alt="Security page with Defender protected and an unsigned program from Downloads flagged"></td>

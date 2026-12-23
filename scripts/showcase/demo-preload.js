@@ -93,7 +93,7 @@ const api = {
   },
   procKill: async () => ({ failed: [] }),
   scanStart: async (root) => {
-    for (let i = 1; i <= 3; i++) { onProgress({ dirs: i * 21000, bytes: i * 220 * GB, current: 'C:\\Users\\alex\\AppData\\Local' }); await new Promise((r) => setTimeout(r, 150)); }
+    for (let i = 1; i <= 3; i++) { onProgress({ dirs: i * 21000, bytes: i * 220 * GB, done: i / 4, counted: true, current: 'C:\\Users\\alex\\AppData\\Local' }); await new Promise((r) => setTimeout(r, 150)); }
     return { root, cancelled: false, ...dirs.get(root) };
   },
   scanCancel: async () => {},
@@ -118,7 +118,7 @@ const api = {
     ['PC Speed Optimizer Pro', 'Example Utilities', '3.2', 'System "optimizer": usually unnecessary and often pushy'], ['Browser Search Helper', 'Example Toolbar Co.', '1.0', 'Browser add-on that can change your search or homepage'],
     ['7-Zip 25.01', 'Igor Pavlov', '25.01'], ['Blender', 'Blender Foundation', '5.0'], ['Discord', 'Discord Inc.', '1.0.9200'], ['Google Chrome', 'Google LLC', '143.0'], ['OBS Studio', 'OBS Project', '32.0'],
     ['Spotify', 'Spotify AB', '1.2.80'], ['Steam', 'Valve Corporation', '2.10'], ['Visual Studio Code', 'Microsoft Corporation', '1.107'], ['VLC media player', 'VideoLAN', '3.0.22'],
-  ].map(([name, publisher, version, flag]) => ({ name, publisher, version, flag: flag || null, canUninstall: true, sizeKB: 180000 })),
+  ].map(([name, publisher, version, flag], i) => ({ name, publisher, version, flag: flag || null, canUninstall: true, installed: `2026-0${(i * 5) % 9 + 1}-1${i % 10}`, sizeKB: [48, 12, 6, 1190, 410, 690, 540, 320, null, 460, 180][i] * 1024 })),
   secUninstall: async () => true,
   watchSet: async (on) => ({ on, phase: 'ready', checked: 41, trap: 'caught', events: [{ time: new Date(2026, 0, 1, 10, 30), kind: 'hide', title: 'sys-helper.exe', level: 'high', reasons: ['Closed itself when Task Manager opened and came back after it closed'], path: 'C:\\Users\\alex\\AppData\\Roaming\\SysHelper\\sys-helper.exe', pids: [7344] }] }), watchTrap: async () => 'opened', onWatchState: () => {}, onWatchEvent: () => {},
   openSettings: async () => {},
